@@ -1,0 +1,16 @@
+{
+  "name": "@cleaning/premisefield",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --project tsconfig.json && vite build"
+  },
+  "dependencies": {
+    "@capacitor/filesystem": "^8.1.5",
+    "@capacitor/share": "^8.0.3",
+    "@cleaning/core": "0.1.0",
+    "llama-cpp-capacitor": "^0.2.2"
+  }
+}

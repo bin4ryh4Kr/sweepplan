@@ -1,0 +1,74 @@
+.dataVault {
+  --vault-accent: #245b47;
+}
+.workspace .dataVault {
+  --vault-accent: #2478e8;
+}
+.dataVault {
+  background: #fff;
+  border: 1px solid #dce4e6;
+  border-radius: 15px;
+  padding: 21px;
+  margin: 24px 0;
+}
+.dataVault h2 {
+  margin: 0 0 9px;
+}
+.dataVault p {
+  color: #6f8290;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.vaultActions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 18px 0;
+}
+.vaultActions button,
+.vaultActions label,
+.vaultPreview button {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: var(--vault-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 12px 15px;
+  cursor: pointer;
+}
+.vaultActions label {
+  background: #e9f0f0;
+  color: var(--vault-accent);
+}
+.vaultActions input {
+  display: none;
+}
+.vaultPreview {
+  border-top: 1px solid #e1e8e9;
+  padding-top: 15px;
+}
+.vaultPreview > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  border-bottom: 1px solid #e8eeee;
+  padding: 11px 0;
+  font-size: 13px;
+}
+.vaultPreview .vaultConfirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  padding: 15px 0;
+}
+.vaultConfirm input {
+  width: 18px;
+  height: 18px;
+}
+.vaultPreview button:disabled {
+  opacity: 0.45;
+}

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-label="SweepPlan commercial building and sweep mark">
+  <rect width="108" height="108" rx="22" fill="#102339"/>
+  <path d="M31 74V29a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v45" fill="#F8FBFF"/>
+  <path d="M61 39h12a4 4 0 0 1 4 4v31H61" fill="#B7D8FA"/>
+  <path d="M40 36h12M40 47h12M40 58h12M68 49h4M68 59h4" fill="none" stroke="#287DE9" stroke-width="4" stroke-linecap="round"/>
+  <path d="M29 79c14 12 38 12 52-3" fill="none" stroke="#A8D832" stroke-width="7" stroke-linecap="round"/>
+</svg>

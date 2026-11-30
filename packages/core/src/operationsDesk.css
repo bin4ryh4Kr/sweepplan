@@ -1,0 +1,164 @@
+.operationsDesk {
+  --ops-accent: #245b47;
+}
+.workspace .operationsDesk {
+  --ops-accent: #2478e8;
+}
+.opsTabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 3px 0 18px;
+}
+.opsTabs button {
+  border: 1px solid #dce5e5;
+  background: #fff;
+  color: #637b85;
+  border-radius: 9px;
+  padding: 10px 12px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 44px;
+}
+.opsTabs button.active {
+  background: var(--ops-accent);
+  color: #fff;
+  border-color: var(--ops-accent);
+}
+.opsHeadline {
+  margin-bottom: 18px;
+}
+.opsHeadline h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+.opsHeadline p {
+  margin: 0;
+  color: #778c95;
+  font-size: 13px;
+}
+.opsCard {
+  background: #fff;
+  border: 1px solid #dce5e5;
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 15px;
+}
+.opsCard h3 {
+  margin: 0 0 17px;
+  font-size: 17px;
+}
+.opsCard label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #617782;
+  margin: 9px 0;
+}
+.opsCard input,
+.opsCard select,
+.opsCard textarea {
+  border: 1px solid #d0dde0;
+  border-radius: 8px;
+  background: #fff;
+  padding: 10px;
+  color: #173044;
+  font: inherit;
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+}
+.opsCard textarea {
+  min-height: 65px;
+}
+.opsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+.opsCard > button {
+  border: 0;
+  border-radius: 9px;
+  padding: 11px 15px;
+  background: var(--ops-accent);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  margin-top: 10px;
+}
+.opsRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid #e5ecee;
+  padding: 12px 0;
+  font-size: 13px;
+}
+.opsRow:first-of-type {
+  border-top: 0;
+}
+.opsRow small {
+  display: block;
+  margin-top: 4px;
+  color: #8799a2;
+}
+.opsRow > div:last-child {
+  display: flex;
+  gap: 4px;
+}
+.opsRow .quiet {
+  border: 0;
+  background: none;
+  color: var(--ops-accent);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px;
+}
+.opsEmpty {
+  color: #8b9da4;
+  font-size: 13px;
+}
+.opsAssignments {
+  padding: 8px 0;
+}
+.opsAssignments b {
+  font-size: 12px;
+}
+.opsAssignments label {
+  flex-direction: row;
+  align-items: center;
+}
+.opsAssignments input {
+  width: 18px;
+  height: 18px;
+}
+.opsAssignments p {
+  font-size: 12px;
+  color: #8799a2;
+}
+.opsNotice {
+  background: #e8f3ea;
+  padding: 11px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+@media (max-width: 580px) {
+  .opsTabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  .opsTabs button { padding: 10px 5px; white-space: normal; }
+  .opsGrid {
+    grid-template-columns: 1fr;
+  }
+  .opsRow {
+    align-items: flex-start;
+  }
+  .opsRow > div:last-child {
+    flex-direction: column;
+  }
+}
+.opsAi { border: 1px solid #d9e5e2; border-radius: 10px; padding: 12px; margin: 12px 0; background: #f8fbfa; }
+.opsAi p, .opsAi small { font-size: 12px; color: #455b62; }
+.opsAi button { margin: 8px 8px 8px 0; }

@@ -1,0 +1,40 @@
+import { expect, it } from 'vitest';
+import { applyHomeGuess, readReceipt, suggestHome } from './aiTasks';
+import { DEFAULT_RES } from './calc';
+
+it('keeps the measured area and rate sheet outside AI home suggestions', async () => {
+  const guess = await suggestHome([{ id: 'test', supportsImages: true, ask: async () => ({
+    beds: 3, full: 2, half: 0, cond: 25, addOns: ['oven', 'unknown', 'windows'], notes: 'Heavy kitchen work', sqft: 9999, price: 1,
+  }) }], '3 bedrooms; clean inside the oven', []);
+  const bid = { ...DEFAULT_RES, sqft: 1400, full: 1, half: 1 };
+  const patch = applyHomeGuess(bid, guess);
+  expect(patch).not.toHaveProperty('sqft');
+  expect(patch).not.toHaveProperty('price');
+  expect(patch.full).toBe(2);
+  expect(patch.half).toBe(1);
+  expect(patch.addOns?.oven).toBe(1);
+  expect(patch.addOns?.windows).toBeUndefined();
+});
+
+it('drops extras invented from notes alone', async () => {
+  const guess = await suggestHome([{ id: 'test', supportsImages: true, ask: async () => ({
+    beds: 2, full: 1, half: 0, cond: 35, addOns: ['stairs', 'windows'], notes: '',
+  }) }], 'Two bedrooms and one bathroom; greasy stove', []);
+  expect(guess.addOns).toEqual([]);
+  expect(guess.cond).toBe(25);
+});
+
+it('keeps ordinary notes at normal condition even when the model exaggerates', async () => {
+  const guess = await suggestHome([{ id: 'test', supportsImages: true, ask: async () => ({
+    beds: 3, full: 2, half: 0, cond: 50, addOns: ['windows'], notes: '',
+  }) }], 'Three bedrooms, two baths. Clean the cabinets.', []);
+  expect(guess.cond).toBe(0);
+  expect(guess.addOns).toEqual([]);
+});
+
+it('rejects invented receipt amounts and invalid dates', async () => {
+  const guess = await readReceipt([{ id: 'test', supportsImages: true, ask: async () => ({
+    merchant: 'Supply shop', date: 'tomorrow', amount: -50, category: 'Mystery',
+  }) }], 'data:image/jpeg;base64,test');
+  expect(guess).toEqual({ merchant: 'Supply shop', date: '', amount: 0, category: 'Other' });
+});

@@ -1,0 +1,48 @@
+--- a/android/src/main/jni.cpp
++++ b/android/src/main/jni.cpp
+@@ -892,7 +892,8 @@
+                     generated_text += token_text;
+                     tokens_generated++;
+                     
+-                    LOGI("Generated token %d (ID: %d): %s", tokens_generated, token_output.tok, token_text.c_str());
++                    // [bm-private-output] Never write generated client or receipt text to logcat.
++                    LOGI("Generated token %d (ID: %d)", tokens_generated, token_output.tok);
+                     
+                 } catch (const std::exception& e) {
+                     LOGE("Exception during token generation %d: %s", tokens_generated + 1, e.what());
+@@ -930,7 +931,7 @@
+             return nullptr;
+         }
+         
+-        LOGI("Completion finished. Generated %d tokens: %s", tokens_generated, generated_text.c_str());
++        LOGI("Completion finished. Generated %d tokens", tokens_generated);
+         
+         // Create result HashMap
+         jclass hashMapClass = env->FindClass("java/util/HashMap");
+@@ -1380,7 +1381,7 @@
+         LOGI("Tokenizing with context ID: %ld", contextId);
+         
+         std::string text_str = jni_utils::jstring_to_string(env, text);
+-        LOGI("Text to tokenize: %s", text_str.c_str());
++        LOGI("Text to tokenize: %zu characters", text_str.size());
+         
+         // Find the context
+         auto it = contexts.find(contextId);
+@@ -1492,7 +1493,7 @@
+         // Detokenize using llama.cpp
+         std::string result = capllama::tokens_to_str(ctx->ctx, llamaTokens.begin(), llamaTokens.end());
+         
+-        LOGI("Detokenized to: %s", result.c_str());
++        LOGI("Detokenized %zu characters", result.size());
+         
+         return jni_utils::string_to_jstring(env, result);
+         
+@@ -1513,7 +1514,7 @@
+         LOGI("Generating embeddings for context ID: %ld", contextId);
+         
+         std::string text_str = jni_utils::jstring_to_string(env, text);
+-        LOGI("Text to embed: %s", text_str.substr(0, std::min(50, (int)text_str.length())).c_str());
++        LOGI("Text to embed: %zu characters", text_str.size());
+ 
+         auto it = contexts.find(contextId);
+         if (it == contexts.end()) {

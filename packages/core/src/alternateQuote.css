@@ -1,0 +1,31 @@
+.alternateQuote { max-width: 960px; margin: 0 auto; padding: 18px 16px 90px; color: var(--text, #172b27); }
+.alternateQuote * { box-sizing: border-box; }
+.alternateHeader h1 { margin: 6px 0; font-size: clamp(28px, 6vw, 44px); }
+.alternateHeader p { margin: 0 0 16px; }
+.alternateHeader small { letter-spacing: .13em; font-weight: 800; }
+.alternateTabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 14px; }
+.alternateTabs button { white-space: nowrap; border: 1px solid #bac8c4; background: transparent; border-radius: 999px; padding: 9px 13px; }
+.alternateTabs .active { background: #153f38; color: white; border-color: #153f38; }
+.alternateCard { background: white; border: 1px solid #d7dfdc; border-radius: 16px; padding: 18px; margin: 0 0 14px; }
+.alternateCard h2 { margin: 0 0 16px; font-size: 20px; }
+.alternateCard label { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 13px; font-weight: 700; }
+.alternateCard input:not([type=checkbox]), .alternateCard select { width: 100%; min-height: 42px; border: 1px solid #aebdb8; border-radius: 8px; padding: 8px; font: inherit; background: white; color: #142722; }
+.alternateGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 12px; }
+.alternateChecks { display: flex; flex-wrap: wrap; gap: 12px; }
+.alternateChecks label { flex-direction: row; align-items: center; }
+.alternateCard details { border-top: 1px solid #dce5e1; padding: 12px 0; }
+.alternateCard summary { font-weight: 800; cursor: pointer; }
+.alternateCard button { border: 0; border-radius: 8px; background: #153f38; color: white; padding: 10px 14px; margin: 5px 8px 5px 0; font: inherit; cursor: pointer; }
+.alternateResult strong { display: block; font-size: 34px; margin: 8px 0; }
+.alternateResult p { margin: 6px 0 14px; }
+.alternateWarning { color: #9b372b; font-weight: 700; }
+.alternateSaved { display: block; width: 100%; text-align: left; }
+.alternateRoom { border-top: 1px solid #e5ece8; padding: 12px 0; }
+.alternateNotice { padding: 12px; border-radius: 8px; background: #e5f2e6; }
+@media (max-width: 600px) {
+  .alternateQuote { padding: 8px 0 80px; }
+  .alternateTabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; overflow: visible; }
+  .alternateTabs button { white-space: normal; min-height: 44px; }
+  .alternateGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.workspace .alternateTabs .active, .workspace .alternateCard button { background: #2478e8; border-color: #2478e8; }

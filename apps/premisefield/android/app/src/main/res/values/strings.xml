@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SweepPlan</string>
+    <string name="title_activity_main">SweepPlan</string>
+    <string name="package_name">com.beautyandmusclepm.premisefield</string>
+    <string name="custom_url_scheme">com.beautyandmusclepm.premisefield</string>
+</resources>

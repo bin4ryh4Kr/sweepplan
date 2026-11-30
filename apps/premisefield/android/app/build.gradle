@@ -1,0 +1,83 @@
+apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
+
+android {
+    // Release signing: reads ~/.bm-keys/keystore.properties if it exists. Without it the release build is unsigned;
+    // use your own key (see README).
+    def keyDir = new File(System.getProperty('user.home'), '.bm-keys')
+    def keyFile = new File(keyDir, 'keystore.properties')
+    def keyProps = new Properties()
+    if (keyFile.exists()) {
+        keyFile.withInputStream { keyProps.load(it) }
+        signingConfigs {
+            release {
+                def sf = keyProps['storeFile'] ?: 'bm-forms-release.jks'
+                storeFile new File(sf).isAbsolute() ? new File(sf) : new File(keyDir, sf)
+                storePassword keyProps['storePassword']
+                keyAlias keyProps['keyAlias']
+                keyPassword keyProps['keyPassword']
+            }
+        }
+    }
+    namespace "com.beautyandmusclepm.premisefield"
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion = "29.0.13113456"
+    defaultConfig {
+        applicationId "com.beautyandmusclepm.premisefield"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "0.1.0"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    buildTypes {
+        release {
+            if (keyFile.exists()) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency { details ->
+        if (details.requested.group in ['androidx.compose.animation', 'androidx.compose.foundation', 'androidx.compose.runtime', 'androidx.compose.ui']) details.useVersion '1.7.0'
+        if (details.requested.group == 'androidx.lifecycle') details.useVersion '2.8.4'
+        if (details.requested.group == 'androidx.core' && details.requested.name in ['core', 'core-ktx']) details.useVersion '1.13.1'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    implementation 'io.github.sceneview:arsceneview:2.3.1'
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

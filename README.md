@@ -1,0 +1,47 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="SweepPlan icon"></p>
+<h1 align="center">SweepPlan</h1>
+<p align="center">A free bidding app for commercial cleaners. Survey the facility, model the labor and cost, compare schedules, and send the proposal from your phone.</p>
+<p align="center">Made by <a href="https://www.beautyandmusclepm.com/?utm_source=github&utm_medium=readme&utm_campaign=sweepplan">Beauty &amp; Muscle</a>, a veteran-owned and woman-owned cleaning company in coastal North Carolina.</p>
+<p align="center"><img src="docs/screen-sites.png" width="240" alt="SweepPlan site portfolio"> <img src="docs/screen-facility.png" width="240" alt="SweepPlan facility survey"></p>
+
+> **Preview.** SweepPlan 0.1.0 is an early public preview. The core bidding flow works; some features below are still being checked on real phones (noted where that applies). Back up your data from Settings.
+
+Cleaning homes instead? See its sister app, [Roomleaf](https://github.com/bin4ryh4Kr/roomleaf).
+
+## Download
+
+**Android:** on your phone, open the [latest release](https://github.com/bin4ryh4Kr/sweepplan/releases/latest), download the `.apk` and open it. Your phone will ask you to allow the install.
+
+**iPhone:** not yet.
+
+## What it does
+
+- **Facility survey:** areas, floor types, restrooms, traffic and extras for offices, medical offices, gyms and more.
+- **Cost model:** labor, supplies and margin from your own rates, with the assumptions shown so you can defend the number.
+- **Schedule comparison:** see the same site priced at different visits per week side by side.
+- **Site portfolio:** keep every site you bid or clean, ready for re-bids.
+- **Proposals and invoices:** branded PDFs with your logo, ready to share.
+- **Pipeline and schedule:** track leads, plan the week, check crew capacity and catch double bookings.
+- **Timesheets, expenses and mileage:** log them by hand and share a report.
+- **Photo room survey (optional):** take photos of a space and the app suggests details for you to review. Suggestions never set the area or the price.
+- **AI on your phone (optional):** download a model once (about 2.8 GB) and it runs on the phone itself: no account, no fee per use. It needs a recent phone with plenty of memory.
+- **Floor measuring with AR (optional, being tested):** tap four corners on phones that support Google Play Services for AR. Check it against a tape measure; typing dimensions always works.
+
+No account, no ads, no tracking. Your sites, prices and documents stay on your phone, so use the backup in Settings. The small line at the bottom of each PDF says the app came from us. The app only goes online when you download the AI model (from Hugging Face) or if you connect your own photo-reading service in Settings.
+
+Nothing in this app is legal, tax or pricing advice. Check your terms and prices for your own business and state.
+
+## Build it
+
+Needs Node 22 or newer. Android also needs JDK 21 and the Android SDK with the NDK and CMake (the on-phone AI engine is compiled from source).
+
+```sh
+npm install
+npm test            # pricing, documents and storage checks
+npm run dev         # run it in a browser
+npm run android     # release build; signing needs your own key
+```
+
+The shared pricing, documents and operations code is in `packages/core`; the SweepPlan screens are in `apps/premisefield` (its original internal name, kept so updates keep saved data).
+
+Built with React, Vite, Capacitor, jsPDF and llama.cpp.
