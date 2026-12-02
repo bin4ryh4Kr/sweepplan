@@ -20,3 +20,5 @@ export * from './OperationsDesk';
 export * from './AlternateQuote';
 export * from './CompanyProfile';
 export * from './AppLock';
+
+export * from './Appearance';

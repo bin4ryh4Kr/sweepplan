@@ -1,0 +1,19 @@
+html[data-theme="dark"] { --surface:#18232c; --surface-soft:#22313d; --surface-strong:#101820; --text:#eef4f8; --muted:#bac8d2; --border:#435360;  }
+html[data-theme="light"] { --surface:#ffffff; --surface-soft:#f0f4f5; --surface-strong:#e4ebed; --text:#172b36; --muted:#526571; --border:#bac8cf; }
+.appearanceSettings { background:var(--surface,#fff); color:var(--text,#172b36); border:1px solid var(--border,#d4dfe5); border-radius:16px; padding:22px; margin:20px 0; }
+.appearanceSettings label { display:grid; gap:10px; }
+.appearanceSettings select { padding:14px; background:var(--surface,#fff); color:var(--text,#172b36); border:1px solid var(--border,#b6c5cc); border-radius:9px; }
+.appearanceSettings fieldset { margin:22px 0 0; border:0; padding:0; }
+.accentChoices { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.accentChoices button { display:flex; align-items:center; gap:8px; min-height:48px; padding:10px; text-transform:capitalize; background:var(--surface-soft,#eff3f5); color:var(--text,#172b36); border:2px solid transparent; border-radius:10px; }
+.accentChoices button[aria-pressed="true"] { border-color:var(--accent); }
+.accentChoices span { width:20px; height:20px; border-radius:50%; }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+
+.settingsBusiness { background:var(--accent); color:var(--on-accent,#fff); border:0; padding:16px; border-radius:12px; min-height:48px; text-align:left; }
+
+html[data-theme="dark"] .hero:after { color:var(--surface); opacity:.45; }
+html[data-theme="light"] .bottomNav button.active { color: var(--accent-text, #245b47); }
+
+.customHex { margin-top:20px; }
+.customHex input { min-height:48px; padding:10px 14px; background:var(--surface,#fff); color:var(--text,#172b36); border:1px solid var(--border,#b6c5cc); border-radius:9px; text-transform:uppercase; }

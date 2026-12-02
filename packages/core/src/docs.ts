@@ -1,5 +1,8 @@
 import { commercial, comparePlans, residential, type ComBid, type Costs, type ResBid } from './calc';
 import { NAMES, SPACE_TYPES, type Rates } from './rates';
+import type { SurveyRoom } from './roomSurvey';
+
+export const reviewedSurveyScope = (rooms: SurveyRoom[] = []) => rooms.filter(room => room.observations.some(note => note.trim())).map(room => `${room.name || room.kind}:\n${room.observations.filter(note => note.trim()).map(note => `- ${note}`).join('\n')}`).join('\n\n');
 
 export type Item = { name: string; desc: string; qty: number; price: number };
 export type Client = { name: string; phone: string; email: string; street: string; city: string };
@@ -74,6 +77,8 @@ export function estimateFromResidential(b: ResBid, c: Costs, R: Rates, existing:
     e.duration = `Approx. ${hrs(r.main.hours)}, ${r.crew} cleaner${r.crew > 1 ? 's' : ''}`;
     e.deposit = Math.round(r.main.price * R.depositPct) / 100;
   }
+  const survey = reviewedSurveyScope(b.survey);
+  if (survey) e.scope = [e.scope, survey].filter(Boolean).join('\n\n');
   return e;
 }
 
@@ -102,6 +107,8 @@ export function estimateFromCommercial(b: ComBid, c: Costs, existing: Estimate[]
   if (rooms.length) e.scope = 'Areas: ' + rooms.join(', ');
   const extras = b.extras.filter(x => x.name || x.price);
   if (extras.length) e.notes = 'Scheduled extras: ' + extras.map(x => `${x.name || 'Extra service'}, ${money2(x.price)}, ${x.perYear} time(s) a year`).join('; ') + '.';
+  const survey = reviewedSurveyScope(b.survey);
+  if (survey) e.scope = [e.scope, survey].filter(Boolean).join('\n\n');
   return e;
 }
 
@@ -112,7 +119,7 @@ export function invoiceFromEstimate(e: Estimate, nextNumber: number): Invoice {
     id: uid(), number: `INV-${nextNumber}`, date, dueDate: commercialJob ? addDays(date, 15) : date,
     terms: commercialJob ? 'Net 15' : e.recurring ? 'Due on completion' : 'Due on crew arrival',
     jobRef: e.number, client: { ...e.client }, items: e.items.map(i => ({ ...i })), discount: e.discount, tax: e.tax, taxPct: e.taxPct,
-    credit: e.depositPaid ? e.deposit : 0, notes: '', status: 'Unpaid', paidDate: '', paidMethod: '',
+    credit: e.depositPaid ? e.deposit : 0, notes: [e.scope && `Scope of work:\n${e.scope}`, e.notes].filter(Boolean).join('\n\n'), status: 'Unpaid', paidDate: '', paidMethod: '',
   };
 }
 

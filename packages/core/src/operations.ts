@@ -185,3 +185,15 @@ export const leadPipeline = (leads: Lead[]) => ({
     .reduce((n, l) => n + Math.max(0, l.monthly), 0),
 });
 import { today } from "./docs";
+
+/** Prioritize open follow-ups without changing the stored lead order. */
+export function filterLeads(leads: Lead[], query: string, stage: Stage | "all", dueOnly: boolean, date = todayISO()): Lead[] {
+  const search = query.trim().toLowerCase();
+  const isOpen = (lead: Lead) => lead.stage !== "Won" && lead.stage !== "Lost";
+  const priority = (lead: Lead) => !isOpen(lead) ? 3 : lead.next && lead.next <= date ? 0 : !lead.next ? 1 : 2;
+  return leads.filter(lead =>
+    (stage === "all" || lead.stage === stage) &&
+    (!dueOnly || (isOpen(lead) && !!lead.next && lead.next <= date)) &&
+    (!search || [lead.name, lead.contact, lead.phone, lead.email, lead.notes].some(value => value.toLowerCase().includes(search)))
+  ).sort((a, b) => priority(a) - priority(b) || a.next.localeCompare(b.next) || a.name.localeCompare(b.name));
+}

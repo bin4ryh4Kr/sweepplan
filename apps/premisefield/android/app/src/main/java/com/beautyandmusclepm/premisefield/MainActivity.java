@@ -8,6 +8,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(android.os.Bundle savedInstanceState) {
         if (android.os.Build.VERSION.SDK_INT >= 24) registerPlugin(RoomMeasurePlugin.class);
+        registerPlugin(BackupFilesPlugin.class);
         super.onCreate(savedInstanceState);
         getWindow().getDecorView().post(this::setLightStatusBar);
     }

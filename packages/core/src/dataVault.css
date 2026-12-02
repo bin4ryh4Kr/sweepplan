@@ -1,12 +1,12 @@
 .dataVault {
-  --vault-accent: #245b47;
+  --vault-accent: var(--accent);
 }
 .workspace .dataVault {
-  --vault-accent: #2478e8;
+  --vault-accent: var(--accent);
 }
 .dataVault {
-  background: #fff;
-  border: 1px solid #dce4e6;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #dce4e6);
   border-radius: 15px;
   padding: 21px;
   margin: 24px 0;
@@ -15,7 +15,7 @@
   margin: 0 0 9px;
 }
 .dataVault p {
-  color: #6f8290;
+  color: var(--muted, #6f8290);
   font-size: 13px;
   line-height: 1.5;
 }
@@ -33,28 +33,28 @@
   border: 0;
   border-radius: 9px;
   background: var(--vault-accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   font-size: 12px;
   font-weight: 700;
   padding: 12px 15px;
   cursor: pointer;
 }
 .vaultActions label {
-  background: #e9f0f0;
-  color: var(--vault-accent);
+  background: var(--surface, #e9f0f0);
+  color: var(--accent-text, #245b47);
 }
 .vaultActions input {
   display: none;
 }
 .vaultPreview {
-  border-top: 1px solid #e1e8e9;
+  border-top: 1px solid var(--border, #e1e8e9);
   padding-top: 15px;
 }
 .vaultPreview > div {
   display: flex;
   justify-content: space-between;
   gap: 15px;
-  border-bottom: 1px solid #e8eeee;
+  border-bottom: 1px solid var(--border, #e8eeee);
   padding: 11px 0;
   font-size: 13px;
 }
@@ -72,3 +72,7 @@
 .vaultPreview button:disabled {
   opacity: 0.45;
 }
+
+.vaultActions button, .vaultPreview button { background:var(--surface-soft,#e9f0f0); color:var(--text,#173044); border:1px solid var(--border,#b6c5cc); }
+.vaultActions button:disabled,.vaultPreview button:disabled { color:var(--muted,#617782); opacity:1; }
+.dataVault h2,.dataVault h3,.vaultPreview b { color:var(--text,#173044); }

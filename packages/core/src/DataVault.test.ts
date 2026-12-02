@@ -19,3 +19,21 @@ it('accepts an app scoped backup with valid records', () => {
   expect(parsed.values['homes:v1']).toEqual([value]);
   expect(parsed.values['leads:v1']).toEqual([lead]);
 });
+
+it('round-trips appearance and rejects invalid imported themes', () => {
+  for (const app of ['roomleaf', 'premisefield'] as const) {
+    const appearance = { mode: 'dark', accent: 'violet' };
+    expect(parseBackup(backup(app, { 'appearance:v1': appearance }), app).values['appearance:v1']).toEqual(appearance);
+    expect(() => parseBackup(backup(app, { 'appearance:v1': { mode: 'dark', accent: 'constructor' } }), app)).toThrow(/appearance/);
+    expect(() => parseBackup(backup(app, { 'appearance:v1': { mode: 'invalid', accent: 'ocean' } }), app)).toThrow(/appearance/);
+    expect(parseBackup(backup(app, {}), app).values).toEqual({});
+  }
+});
+
+it('round-trips custom contract templates and rejects malformed wording', () => {
+  for (const app of ['roomleaf', 'premisefield'] as const) {
+    const template = { title: 'My contract', intro: 'Opening', terms: 'My supplied terms', after: 'Closing' };
+    expect(parseBackup(backup(app, { 'contract-template:v1': template }), app).values['contract-template:v1']).toEqual(template);
+    expect(() => parseBackup(backup(app, { 'contract-template:v1': { ...template, terms: 4 } }), app)).toThrow(/contract template/);
+  }
+});

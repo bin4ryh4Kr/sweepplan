@@ -1,8 +1,8 @@
 .operationsDesk {
-  --ops-accent: #245b47;
+  --ops-accent: var(--accent);
 }
 .workspace .operationsDesk {
-  --ops-accent: #2478e8;
+  --ops-accent: var(--accent);
 }
 .opsTabs {
   display: flex;
@@ -11,9 +11,9 @@
   padding: 3px 0 18px;
 }
 .opsTabs button {
-  border: 1px solid #dce5e5;
-  background: #fff;
-  color: #637b85;
+  border: 1px solid var(--border, #dce5e5);
+  background: var(--surface, #fff);
+  color: var(--muted, #637b85);
   border-radius: 9px;
   padding: 10px 12px;
   white-space: nowrap;
@@ -23,7 +23,7 @@
 }
 .opsTabs button.active {
   background: var(--ops-accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   border-color: var(--ops-accent);
 }
 .opsHeadline {
@@ -35,12 +35,12 @@
 }
 .opsHeadline p {
   margin: 0;
-  color: #778c95;
+  color: var(--muted, #778c95);
   font-size: 13px;
 }
 .opsCard {
-  background: #fff;
-  border: 1px solid #dce5e5;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #dce5e5);
   border-radius: 14px;
   padding: 20px;
   margin-bottom: 15px;
@@ -55,17 +55,17 @@
   gap: 6px;
   font-size: 12px;
   font-weight: 700;
-  color: #617782;
+  color: var(--muted, #617782);
   margin: 9px 0;
 }
 .opsCard input,
 .opsCard select,
 .opsCard textarea {
-  border: 1px solid #d0dde0;
+  border: 1px solid var(--border, #d0dde0);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface, #fff);
   padding: 10px;
-  color: #173044;
+  color: var(--text, #173044);
   font: inherit;
   min-width: 0;
   width: 100%;
@@ -84,7 +84,7 @@
   border-radius: 9px;
   padding: 11px 15px;
   background: var(--ops-accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   font-size: 12px;
   font-weight: 700;
   margin-top: 10px;
@@ -94,7 +94,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  border-top: 1px solid #e5ecee;
+  border-top: 1px solid var(--border, #e5ecee);
   padding: 12px 0;
   font-size: 13px;
 }
@@ -104,7 +104,7 @@
 .opsRow small {
   display: block;
   margin-top: 4px;
-  color: #8799a2;
+  color: var(--muted, #8799a2);
 }
 .opsRow > div:last-child {
   display: flex;
@@ -113,13 +113,13 @@
 .opsRow .quiet {
   border: 0;
   background: none;
-  color: var(--ops-accent);
+  color: var(--accent-text, #245b47);
   font-size: 12px;
   font-weight: 700;
   padding: 5px;
 }
 .opsEmpty {
-  color: #8b9da4;
+  color: var(--muted, #8b9da4);
   font-size: 13px;
 }
 .opsAssignments {
@@ -138,10 +138,10 @@
 }
 .opsAssignments p {
   font-size: 12px;
-  color: #8799a2;
+  color: var(--muted, #8799a2);
 }
 .opsNotice {
-  background: #e8f3ea;
+  background: var(--surface, #e8f3ea);
   padding: 11px;
   border-radius: 9px;
   font-size: 12px;
@@ -159,6 +159,6 @@
     flex-direction: column;
   }
 }
-.opsAi { border: 1px solid #d9e5e2; border-radius: 10px; padding: 12px; margin: 12px 0; background: #f8fbfa; }
-.opsAi p, .opsAi small { font-size: 12px; color: #455b62; }
+.opsAi { border: 1px solid var(--border, #d9e5e2); border-radius: 10px; padding: 12px; margin: 12px 0; background: var(--surface, #f8fbfa); }
+.opsAi p, .opsAi small { font-size: 12px; color: var(--text, #455b62); }
 .opsAi button { margin: 8px 8px 8px 0; }

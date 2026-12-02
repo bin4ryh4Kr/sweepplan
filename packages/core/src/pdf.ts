@@ -2,202 +2,124 @@ import { jsPDF } from "jspdf";
 import { Capacitor } from "@capacitor/core";
 import { Directory, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
-import { balance, money2, total, type Estimate, type Invoice } from "./docs";
+import { balance, money2, subtotal, taxOf, total, type Estimate, type Invoice } from "./docs";
 import type { Contract } from './contracts';
 import { emptyCompanyProfile, type CompanyProfile } from './CompanyProfile';
+import { brandColor, onBrand, rgb } from './brand';
 
-type Brand = "roomleaf" | "premisefield";
+type Brand = 'roomleaf' | 'premisefield';
 type ClientDocument = Estimate | Invoice;
-const isInvoice = (d: ClientDocument): d is Invoice => "dueDate" in d;
+const isInvoice = (d: ClientDocument): d is Invoice => 'dueDate' in d;
 
-export function createDocumentPDF(
-  document: ClientDocument,
-  brand: Brand,
-  company: CompanyProfile = emptyCompanyProfile(),
-): jsPDF {
-  const pdf = new jsPDF({ unit: "pt", format: "letter", compress: true });
-  const home = brand === "roomleaf";
-  const ink = home ? ([31, 79, 61] as const) : ([19, 47, 76] as const);
-  const accent = home ? ([183, 119, 79] as const) : ([39, 120, 232] as const);
-  const pale = home ? ([247, 243, 233] as const) : ([238, 244, 250] as const);
-  const pageWidth = 612,
-    left = 48,
-    right = 564;
-  let y = 0;
-  const header = (continued = false) => {
-    pdf.setFillColor(ink[0], ink[1], ink[2]);
-    pdf.rect(0, 0, pageWidth, 115, "F");
-    const companyName = company.businessName || (home ? "ROOMLEAF" : "SWEEPPLAN");
-    const titleX = company.logoDataUrl ? 104 : left;
-    if (company.logoDataUrl) pdf.addImage(company.logoDataUrl, company.logoDataUrl.startsWith("data:image/jpeg") ? "JPEG" : "PNG", left, 20, 38, 38);
-    pdf.setTextColor(255, 255, 255);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(20);
-    pdf.text(companyName, titleX, 53);
-    pdf.setFontSize(9);
-    pdf.setFont("helvetica", "normal");
-    pdf.text([company.phone, company.email].filter(Boolean).join(" · ") || (home ? "HOME CLEANING" : "COMMERCIAL OPERATIONS"), titleX, 72);
-    pdf.setTextColor(accent[0], accent[1], accent[2]);
-    pdf.setFontSize(10);
-    pdf.text(
-      continued
-        ? "CONTINUED"
-        : isInvoice(document)
-          ? "INVOICE"
-          : home
-            ? "HOME ESTIMATE"
-            : "SERVICE PROPOSAL",
-      right,
-      53,
-      { align: "right" },
-    );
-    y = 148;
+/** A single flowing column: every line is measured and styled again after page breaks. */
+function layout(brand: Brand, company: CompanyProfile, label: string, number: string) {
+  const pdf = new jsPDF({ unit: 'pt', format: 'letter', compress: true });
+  const accent = brandColor(brand);
+  const name = company.businessName || (brand === 'roomleaf' ? 'Roomleaf' : 'SweepPlan');
+  const left = 48, right = 564, width = right - left, bottom = 718;
+  let y = 48;
+  const style = (size = 10, bold = false, color = '#233645') => {
+    pdf.setFont('helvetica', bold ? 'bold' : 'normal');
+    pdf.setFontSize(size); pdf.setTextColor(...rgb(color));
   };
-  const ensure = (height: number) => {
-    if (y + height > 718) {
-      pdf.addPage();
-      header(true);
-    }
+  const newPage = () => {
+    pdf.addPage();
+    pdf.setFillColor(...rgb(accent)); pdf.rect(0, 0, 612, 8, 'F');
+    style(9, true); pdf.text(`${label} · continued`, left, 35);
+    y = 65;
   };
-  const rule = () => {
-    pdf.setDrawColor(220, 229, 232);
-    pdf.line(left, y, right, y);
-    y += 17;
-  };
-  const text = (
-    value: string,
-    x: number,
-    width: number,
-    size = 10,
-    color: readonly [number, number, number] = [35, 54, 69],
-  ) => {
-    pdf.setFont("helvetica", "normal");
-    pdf.setFontSize(size);
-    pdf.setTextColor(color[0], color[1], color[2]);
-    const lines = pdf.splitTextToSize(value || "—", width) as string[];
+  const ensure = (height: number) => { if (y + height > bottom) newPage(); };
+  const text = (value: string, size = 10, bold = false, color = '#233645', x = left, maxWidth = width) => {
+    style(size, bold, color);
+    const lines = pdf.splitTextToSize(value || '—', maxWidth) as string[];
     for (const line of lines) {
-      ensure(size + 5);
-      pdf.text(line, x, y);
-      y += size + 5;
+      ensure(size * 1.45);
+      style(size, bold, color);
+      pdf.text(line, x, y); y += size * 1.45;
     }
+    y += 6;
   };
-  header();
-  pdf.setTextColor(ink[0], ink[1], ink[2]);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(26);
-  pdf.text(
-    isInvoice(document)
-      ? "Invoice"
-      : home
-        ? "Your home estimate"
-        : "Service proposal",
-    left,
-    y,
-  );
-  y += 28;
-  pdf.setFont("helvetica", "normal");
-  pdf.setTextColor(100, 118, 128);
-  pdf.setFontSize(10);
-  pdf.text(`# ${document.number}`, left, y);
-  pdf.text(`Date ${document.date}`, right, y, { align: "right" });
-  y += 18;
-  pdf.text(
-    isInvoice(document)
-      ? `Due ${document.dueDate}`
-      : `Valid through ${document.validUntil}`,
-    left,
-    y,
-  );
-  y += 25;
-  rule();
-  pdf.setTextColor(accent[0], accent[1], accent[2]);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(9);
-  pdf.text("PREPARED FOR", left, y);
-  y += 17;
-  text(document.client.name, left, 460, 13);
-  if (document.client.street) text(document.client.street, left, 460);
-  if (document.client.city) text(document.client.city, left, 460);
-  if (document.client.email) text(document.client.email, left, 460);
-  if (document.client.phone) text(document.client.phone, left, 460);
-  y += 9;
-  rule();
+  const section = (value: string, followingHeight = 30) => {
+    ensure(55 + followingHeight); y += 8;
+    pdf.setDrawColor(...rgb(accent)); pdf.setLineWidth(2); pdf.line(left, y, right, y);
+    y += 22; text(value.toUpperCase(), 9, true);
+  };
+  const pair = (label: string, value: string, bold = false) => {
+    // Reserve a separate amount column, even for long labels and large amounts.
+    style(11, bold); const amountLines = pdf.splitTextToSize(value, 160) as string[];
+    const labelLines = pdf.splitTextToSize(label, 330) as string[];
+    const rowHeight = Math.max(labelLines.length, amountLines.length) * 17 + 8;
+    ensure(Math.min(rowHeight, 100));
+    for (let i = 0; i < Math.max(labelLines.length, amountLines.length); i++) {
+      ensure(17); style(11, bold);
+      if (labelLines[i]) pdf.text(labelLines[i], left, y);
+      if (amountLines[i]) pdf.text(amountLines[i], right, y, { align: 'right' });
+      y += 17;
+    }
+    y += 8;
+  };
+  pdf.setFillColor(...rgb(accent)); pdf.rect(0, 0, 612, 12, 'F');
+  // Logo sits in its own column and keeps its original aspect ratio.
+  let titleX = left;
+  if (company.logoDataUrl) {
+    const props = pdf.getImageProperties(company.logoDataUrl);
+    const scale = Math.min(58 / props.width, 58 / props.height);
+    pdf.addImage(company.logoDataUrl, props.fileType, left, 35, props.width * scale, props.height * scale);
+    titleX = 122;
+  }
+  text(name, 20, true, '#233645', titleX, right - titleX);
+  y = Math.max(y, company.logoDataUrl ? 108 : 80);
+  const contact = [company.address, company.cityStateZip, [company.phone, company.email].filter(Boolean).join(' · '), company.website].filter(Boolean);
+  contact.forEach(value => text(value, 9));
+  y += 8; ensure(42);
+  pdf.setFillColor(...rgb(accent)); pdf.roundedRect(left, y - 14, width, 32, 4, 4, 'F');
+  style(12, true, onBrand(accent)); pdf.text(label, left + 12, y + 7); y += 48;
+  const finish = () => {
+    const pages = pdf.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) {
+      pdf.setPage(i); pdf.setDrawColor(...rgb(accent)); pdf.setLineWidth(1); pdf.line(left, 746, right, 746);
+      style(8);
+      // Footer uses the document number; long business names belong in the header.
+      let footer = `${label} · ${number}`;
+      while (pdf.getTextWidth(footer) > 440) footer = footer.slice(0, -2) + '…';
+      pdf.text(footer, left, 764);
+      pdf.text(`${i} / ${pages}`, right, 764, { align: 'right' });
+    }
+    return pdf;
+  };
+  return { text, section, pair, finish };
+}
+
+export function createDocumentPDF(document: ClientDocument, brand: Brand, company: CompanyProfile = emptyCompanyProfile()): jsPDF {
+  const invoice = isInvoice(document);
+  const flow = layout(brand, company, invoice ? 'INVOICE' : brand === 'roomleaf' ? 'HOME ESTIMATE' : 'SERVICE PROPOSAL', document.number);
+  flow.text(`Document ${document.number}`, 11, true);
+  flow.text(`Issued ${document.date}  ·  ${invoice ? `Due ${document.dueDate}` : `Valid through ${document.validUntil}`}`);
+  flow.section('Prepared for');
+  flow.text(document.client.name, 13, true);
+  [document.client.street, document.client.city, document.client.email, document.client.phone].filter(Boolean).forEach(value => flow.text(value));
+  flow.section('Services');
   for (const item of document.items) {
-    ensure(65);
-    pdf.setTextColor(ink[0], ink[1], ink[2]);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(12);
-    pdf.text(item.name || "Service", left, y);
-    pdf.text(money2(item.qty * item.price), right, y, { align: "right" });
-    y += 17;
-    if (item.desc) text(item.desc, left, 425, 9, [94, 113, 124]);
-    y += 8;
-    rule();
+    flow.pair(item.name || 'Service', money2(item.qty * item.price), true);
+    flow.text(`${item.qty} × ${money2(item.price)}`, 9);
+    if (item.desc) flow.text(item.desc);
   }
-  if (!isInvoice(document) && document.recurringRate) {
-    ensure(45);
-    text(document.recurringRate, left, 500, 10);
-    y += 8;
-  }
-  if (!isInvoice(document) && document.scope) {
-    ensure(60);
-    text(document.scope, left, 500, 9);
-    y += 8;
-  }
-  if (document.notes) {
-    ensure(60);
-    pdf.setTextColor(accent[0], accent[1], accent[2]);
-    pdf.setFont("helvetica", "bold");
-    pdf.setFontSize(9);
-    pdf.text("NOTES", left, y);
-    y += 15;
-    text(document.notes, left, 500, 9);
-    y += 7;
-  }
-  ensure(108);
-  pdf.setFillColor(pale[0], pale[1], pale[2]);
-  pdf.roundedRect(325, y, 239, isInvoice(document) ? 84 : 69, 8, 8, "F");
-  pdf.setTextColor(80, 100, 110);
-  pdf.setFont("helvetica", "normal");
-  pdf.setFontSize(10);
-  pdf.text("Subtotal", 340, y + 21);
-  pdf.text(money2(total(document)), 549, y + 21, { align: "right" });
-  if (isInvoice(document) && document.credit > 0) {
-    pdf.text("Deposit credit", 340, y + 39);
-    pdf.text(`-${money2(document.credit)}`, 549, y + 39, { align: "right" });
-  }
-  pdf.setTextColor(ink[0], ink[1], ink[2]);
-  pdf.setFont("helvetica", "bold");
-  pdf.setFontSize(12);
-  pdf.text(
-    isInvoice(document) ? "Balance due" : "Estimate total",
-    340,
-    y + (isInvoice(document) ? 65 : 52),
-  );
-  pdf.text(
-    money2(isInvoice(document) ? balance(document) : total(document)),
-    549,
-    y + (isInvoice(document) ? 65 : 52),
-    { align: "right" },
-  );
-  y += isInvoice(document) ? 105 : 90;
-  if (!isInvoice(document) && document.deposit > 0)
-    text(`Deposit: ${money2(document.deposit)}`, left, 500, 10);
-  const count = pdf.getNumberOfPages();
-  for (let i = 1; i <= count; i++) {
-    pdf.setPage(i);
-    pdf.setDrawColor(accent[0], accent[1], accent[2]);
-    pdf.line(left, 750, right, 750);
-    pdf.setTextColor(120, 135, 143);
-    pdf.setFontSize(8);
-    pdf.text(
-      `${company.businessName || (home ? "Roomleaf" : "SweepPlan")} · ${document.number}`,
-      left,
-      768,
-    );
-    pdf.text(`${i} / ${count}`, right, 768, { align: "right" });
-  }
-  return pdf;
+  if (!invoice && document.recurringRate) { flow.section('Service schedule'); flow.text(document.recurringRate); }
+  if (!invoice && document.duration) flow.text(document.duration, 9);
+  if (invoice && document.terms) { flow.section('Payment terms'); flow.text(document.terms); }
+  if (!invoice && document.scope) { flow.section('Scope of work'); flow.text(document.scope); }
+  if (document.notes) { flow.section('Notes'); flow.text(document.notes); }
+  const summaryRows = 2 + Number(document.discount > 0) + Number(taxOf(document) !== 0) + Number(invoice) + Number(invoice && document.credit > 0) + Number(!invoice && document.deposit > 0);
+  flow.section('Summary', summaryRows * 25 + 10);
+  flow.pair('Subtotal', money2(subtotal(document)));
+  if (document.discount > 0) flow.pair('Discount', `-${money2(document.discount)}`);
+  if (taxOf(document) !== 0) flow.pair('Tax', money2(taxOf(document)));
+  if (invoice) flow.pair('Invoice total', money2(total(document)), true);
+  if (invoice && document.credit > 0) flow.pair('Deposit credit', `-${money2(document.credit)}`);
+  flow.pair(invoice ? 'Balance due' : 'Estimate total', money2(invoice ? balance(document) : total(document)), true);
+  if (!invoice && document.deposit > 0) flow.pair(document.depositPaid ? 'Deposit paid' : 'Deposit requested', money2(document.deposit));
+  if (invoice && document.status === 'Paid') flow.text(`Marked paid${document.paidDate ? ` on ${document.paidDate}` : ''}${document.paidMethod ? ` · ${document.paidMethod}` : ''}`, 10, true);
+  return flow.finish();
 }
 
 export async function shareDocumentPDF(
@@ -226,40 +148,28 @@ export async function shareDocumentPDF(
 }
 
 export function createContractPDF(contract: Contract, brand: Brand, company: CompanyProfile = emptyCompanyProfile()): jsPDF {
-  const pdf = new jsPDF({ unit: 'pt', format: 'letter', compress: true });
-  const home = brand === 'roomleaf';
-  const ink = home ? [31, 79, 61] : [19, 47, 76];
-  let y = 0;
-  const page = () => {
-    pdf.setFillColor(ink[0], ink[1], ink[2]); pdf.rect(0, 0, 612, 82, 'F');
-    const companyName = company.businessName || (home ? 'ROOMLEAF' : 'SWEEPPLAN');
-    const titleX = company.logoDataUrl ? 104 : 48;
-    if (company.logoDataUrl) pdf.addImage(company.logoDataUrl, company.logoDataUrl.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG', 48, 19, 38, 38);
-    pdf.setTextColor(255, 255, 255); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(19);
-    pdf.text(companyName, titleX, 48); y = 113;
-  };
-  const line = (value: string, bold = false) => {
-    pdf.setTextColor(30, 45, 54); pdf.setFont('helvetica', bold ? 'bold' : 'normal'); pdf.setFontSize(bold ? 11 : 10);
-    const lines = pdf.splitTextToSize(value || '—', 516) as string[];
-    for (const text of lines) { if (y > 724) { pdf.addPage(); page(); } pdf.text(text, 48, y); y += bold ? 17 : 15; }
-    y += 8;
-  };
-  page();
-  pdf.setTextColor(ink[0], ink[1], ink[2]); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(20);
-  for (const titleLine of pdf.splitTextToSize(contract.title, 516) as string[]) { pdf.text(titleLine, 48, y); y += 25; }
-  y += 7;
-  line(`${contract.number}  ·  Effective ${contract.date}  ·  Ends ${contract.endDate}`);
-  line(`Provider: ${contract.provider}`, true);
-  line(`Client: ${contract.client.name}${contract.client.email ? `  ·  ${contract.client.email}` : ''}`, true);
-  line(`Service location: ${[contract.client.street, contract.client.city].filter(Boolean).join(', ')}`);
-  line('Scope of work', true); line(contract.scope);
-  line(`Schedule: ${contract.frequency || 'As agreed'}`);
-  line(`Price: ${money2(contract.price)} ${contract.priceUnit}. Payment: ${contract.paymentTerms}.`, true);
-  line('Additional terms', true);
-  for (const paragraph of contract.terms.split(/\n\s*\n/)) line(paragraph);
-  line(`Provider signature: ${contract.providerSignature || '________________________'}  ${contract.providerSignedAt ? contract.providerSignedAt.slice(0, 10) : ''}`);
-  line(`Client signature: ${contract.clientSignature || '________________________'}  ${contract.clientSignedAt ? contract.clientSignedAt.slice(0, 10) : ''}`);
-  return pdf;
+  const flow = layout(brand, company, 'SERVICE AGREEMENT', contract.number);
+  flow.text(contract.title, 20, true);
+  flow.text(`${contract.number} · Effective ${contract.date} · Ends ${contract.endDate}`);
+  if (contract.intro) flow.text(contract.intro);
+  flow.section('Parties');
+  flow.text(`Provider: ${contract.provider}`, 11, true);
+  flow.text(`Client: ${contract.client.name}`, 11, true);
+  if (contract.client.email) flow.text(contract.client.email);
+  flow.text(`Service location: ${[contract.client.street, contract.client.city].filter(Boolean).join(', ')}`);
+  flow.section('Scope of work'); flow.text(contract.scope);
+  flow.section('Schedule and payment');
+  flow.text(`Schedule: ${contract.frequency || 'As agreed'}`);
+  flow.text(`Price: ${money2(contract.price)} ${contract.priceUnit}`, 11, true);
+  flow.text(`Payment: ${contract.paymentTerms}`);
+  flow.section('Terms'); flow.text(contract.terms);
+  flow.section('Signatures', 110);
+  flow.text(`Provider: ${contract.providerSignature || '________________________'}`);
+  if (contract.providerSignedAt) flow.text(`Signed ${contract.providerSignedAt.slice(0, 10)}`, 9);
+  flow.text(`Client: ${contract.clientSignature || '________________________'}`);
+  if (contract.clientSignedAt) flow.text(`Signed ${contract.clientSignedAt.slice(0, 10)}`, 9);
+  if (contract.afterSign) flow.text(contract.afterSign);
+  return flow.finish();
 }
 
 export async function shareContractPDF(contract: Contract, brand: Brand, company: CompanyProfile): Promise<string> {
