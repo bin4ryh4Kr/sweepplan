@@ -26,9 +26,9 @@ export async function suggestHome(providers: AiProvider[], notes: string, images
   const result = await routeAi({
     task: 'home',
     system: 'You assist a house cleaner. Report only details supported by photos or notes. Use zero when unsure. Do not estimate area, price, hidden conditions, or rooms outside the photos.',
-    prompt: `Walkthrough notes: ${notes.slice(0, 800) || 'None'}. Suggest room counts, condition and visible extra work. Keep notes to two short sentences.`,
+    prompt: `Walkthrough notes: ${notes.slice(0, 2400) || 'None'}. Suggest room counts, condition and visible extra work. Give a detailed room-by-room cleaning assessment with observed surfaces, specific cleaning tasks, visible buildup, and access concerns where supported. Separate observations from details that need confirmation.`,
     images,
-    schema: object({ beds: { type: 'integer' }, full: { type: 'integer' }, half: { type: 'integer' }, cond: { type: 'integer', enum: [0, 25, 35, 50] }, addOns: { type: 'array', maxItems: 6, items: { type: 'string', enum: ADD_ONS.map(a => a.id) } }, notes: { type: 'string' } }),
+    schema: object({ beds: { type: 'integer' }, full: { type: 'integer' }, half: { type: 'integer' }, cond: { type: 'integer', enum: [0, 25, 35, 50] }, addOns: { type: 'array', maxItems: 6, items: { type: 'string', enum: ADD_ONS.map(a => a.id) } }, notes: { type: 'string', maxLength: 2400 } }),
   }, providers);
   const ids = ADD_ONS.map(a => a.id);
   return {
@@ -36,7 +36,7 @@ export async function suggestHome(providers: AiProvider[], notes: string, images
     cond: images.length ? ([0, 25, 35, 50].includes(Number(result.cond)) ? Number(result.cond) as HomeGuess['cond'] : 0)
       : conditionFromNotes(notes, [0, 25, 35, 50].includes(Number(result.cond)) ? Number(result.cond) as HomeGuess['cond'] : 0),
     addOns: Array.isArray(result.addOns) ? [...new Set(result.addOns.filter((id): id is string => typeof id === 'string' && ids.includes(id) && (images.length > 0 || extraWords[id]?.test(notes))))].slice(0, 6) : [],
-    notes: clean(result.notes, 400),
+    notes: clean(result.notes, 2400),
   };
 }
 
@@ -69,13 +69,26 @@ export async function readReceipt(providers: AiProvider[], image: string): Promi
 
 export async function suggestScope(providers: AiProvider[], service: string, notes: string): Promise<string> {
   if (!notes.trim()) throw new Error('Describe the work first.');
+  if (notes.length > 6000) throw new Error('Shorten the combined scope notes to 6,000 characters so the AI can read every instruction.');
   const result = await routeAi({
     task: 'scope',
-    system: 'Write a plain, short cleaning scope. Include only work mentioned by the user. Do not add prices, guarantees, legal terms or unrequested services.',
-    prompt: `Service: ${service.slice(0, 100) || 'Cleaning'}\nNotes: ${notes.slice(0, 1200)}\nWrite fewer than 60 words.`,
-    schema: object({ description: { type: 'string' } }),
+    system: 'Write a detailed, client-ready cleaning scope organized by area with clear task bullets. Preserve all supplied details, frequency, exclusions and access instructions. Include only work mentioned by the user. Do not add prices, guarantees, legal terms or unrequested services.',
+    prompt: `Service: ${service.slice(0, 100) || 'Cleaning'}\nNotes: ${notes}\nUse 150–300 words when the notes support that detail. For sparse notes use fewer words; never pad with invented work. Describe the supplied tasks clearly and specifically.`,
+    schema: object({ description: { type: 'string', maxLength: 4000 } }),
   }, providers);
-  const description = clean(result.description, 600);
+  const description = typeof result.description === 'string' ? result.description.trim() : '';
+  if (description.length > 4000) throw new Error('The draft is too long. Ask for a shorter scope and try again.');
   if (!description) throw new Error('The AI returned an empty description.');
   return description;
+}
+
+/** Pass reviewed work context without exposing client contact data or allowing AI to price it. */
+export function scopeNotes(estimate: { scope?: string; items: { name: string; desc: string }[]; recurringRate: string; duration: string }, notes: string): string {
+  return [
+    notes.trim() && `Walkthrough notes:\n${notes.trim()}`,
+    estimate.scope?.trim() && `Existing scope:\n${estimate.scope.trim()}`,
+    `Services:\n${estimate.items.map(item => [item.name, item.desc].filter(Boolean).join(': ')).join('\n')}`,
+    estimate.recurringRate && `Schedule reference (omit any prices): ${estimate.recurringRate}`,
+    estimate.duration && `Estimated duration: ${estimate.duration}`,
+  ].filter(Boolean).join('\n\n');
 }

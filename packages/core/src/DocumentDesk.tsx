@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { applyContractTemplate, readContractTemplate, validContractTemplate } from "./contractTemplate";
+import { useEffect, useState } from "react";
 import {
   balance,
   blankInvoice,
@@ -15,7 +16,7 @@ import {
 } from "./docs";
 import { blankContract, contractFromEstimate, renewContract, signContract, type Contract } from './contracts';
 import { readEntities, upsertEntity } from "./storage";
-import { suggestScope } from './aiTasks';
+import { suggestScope, scopeNotes } from './aiTasks';
 import { deviceProvider } from './vision';
 import { readCompanyProfile } from './CompanyProfile';
 import "./documentDesk.css";
@@ -59,7 +60,9 @@ export function DocumentDesk({
   const [notice, setNotice] = useState("");
   const [aiNotes, setAiNotes] = useState('');
   const [aiScope, setAiScope] = useState('');
+  const [aiDocumentId, setAiDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
+  useEffect(() => { setAiNotes(''); setAiScope(''); setAiDocumentId(''); }, [estimate?.id]);
   const number = (value: string) => Math.max(0, Number(value) || 0);
   const updateEstimateItem = (index: number, patch: Partial<Item>) =>
     setEstimate(e => e && ({ ...e, items: e.items.map((item, i) => i === index ? { ...item, ...patch } : item) }));
@@ -147,8 +150,22 @@ export function DocumentDesk({
           }}
         >
           + New estimate
-        </button><button className="quiet" onClick={() => { setInvoice(blankInvoice(nextInvoiceNumber())); setEstimate(null); setContract(null); setNotice(''); }}>+ New invoice</button><button className="quiet" onClick={() => { setContract({ ...blankContract(contracts, namespace === 'roomleaf' ? 'residential' : 'commercial'), provider: company.businessName }); setEstimate(null); setInvoice(null); setNotice(''); }}>+ New agreement</button></div>
+        </button><button className="quiet" onClick={() => { setInvoice(blankInvoice(nextInvoiceNumber())); setEstimate(null); setContract(null); setNotice(''); }}>+ New invoice</button><button className="quiet" onClick={() => { setContract(applyContractTemplate({ ...blankContract(contracts, namespace === 'roomleaf' ? 'residential' : 'commercial'), provider: company.businessName }, readContractTemplate(namespace))); setEstimate(null); setInvoice(null); setNotice(''); }}>+ New agreement</button></div>
       </div>
+      <label className="documentHint">Import your contract template (JSON)
+        <input type="file" accept="application/json,.json" onChange={async e => {
+          const file = e.target.files?.[0]; if (!file) return;
+          try {
+            if (file.size > 1000000) throw new Error('Choose a contract template file under 1 MB.');
+            const parsed = JSON.parse(await file.text());
+            const template = parsed?.contractWording?.[namespace === 'roomleaf' ? 'residential' : 'commercial'] || parsed;
+            if (!validContractTemplate(template) || !template.terms.trim()) throw new Error('This file does not contain a valid contract template for this app.');
+            localStorage.setItem(`${namespace}:contract-template:v1`, JSON.stringify(template));
+            setNotice('Your contract template is imported. Choose New agreement to use it. Existing documents are unchanged.');
+          } catch (error) { setNotice(error instanceof Error ? error.message : 'Could not import the template.'); }
+          e.target.value = '';
+        }} />
+      </label>
       {estimate && (
         <section className="documentPaper">
           <div className="documentTitle">
@@ -222,13 +239,13 @@ export function DocumentDesk({
           <label>Scope of work<textarea value={estimate.scope || ""} onChange={e => setEstimate({ ...estimate, scope: e.target.value })} /></label>
           <div className="documentAi">
             <label>Notes for AI scope draft<textarea value={aiNotes} onChange={e => setAiNotes(e.target.value)} placeholder="Describe the work you saw" /></label>
-            <button disabled={!aiNotes.trim() || aiBusy} onClick={async () => {
-              setAiBusy(true); setAiScope('');
-              try { setAiScope(await suggestScope([deviceProvider()], estimate.items[0]?.name || 'Cleaning', aiNotes)); }
+            <button disabled={(!aiNotes.trim() && !estimate.scope?.trim() && !estimate.items.some(item => item.desc.trim())) || aiBusy} onClick={async () => {
+              setAiBusy(true); setAiScope(''); setAiDocumentId(estimate.id);
+              try { setAiScope(await suggestScope([deviceProvider()], estimate.kind === 'residential' ? 'Residential cleaning' : 'Commercial cleaning', scopeNotes(estimate, aiNotes))); }
               catch (cause) { setNotice(cause instanceof Error ? cause.message : 'AI scope failed.'); }
               finally { setAiBusy(false); }
             }}>{aiBusy ? 'Writing…' : 'Draft with on-phone AI'}</button>
-            {aiScope && <div><p>Review this draft: {aiScope}</p><button onClick={() => { updateEstimateItem(0, { desc: aiScope }); setAiScope(''); }}>Use for first service</button></div>}
+            {aiScope && aiDocumentId === estimate.id && <div><p>Review this draft:</p><textarea aria-label="Review AI scope draft" rows={10} value={aiScope} onChange={e => setAiScope(e.target.value)} /><button onClick={() => { setEstimate({ ...estimate, scope: aiScope }); setAiScope(''); }}>Use as scope of work</button></div>}
           </div>
           <label>Recurring terms<input value={estimate.recurringRate} onChange={e => setEstimate({ ...estimate, recurringRate: e.target.value })} /></label>
           <label>Deposit requested<input type="number" min="0" value={estimate.deposit} onChange={e => setEstimate({ ...estimate, deposit: number(e.target.value) })} /></label>
@@ -281,7 +298,7 @@ export function DocumentDesk({
             <button className="quiet" onClick={createInvoice}>
               Create invoice
             </button>
-            <button className="quiet" onClick={() => { saveEstimate(estimate); setContract(contractFromEstimate(estimate, contracts)); setEstimate(null); setInvoice(null); }}>
+            <button className="quiet" onClick={() => { saveEstimate(estimate); setContract(applyContractTemplate({ ...contractFromEstimate(estimate, contracts), provider: company.businessName }, readContractTemplate(namespace))); setEstimate(null); setInvoice(null); }}>
               Create agreement
             </button>
           </div>
@@ -386,13 +403,15 @@ export function DocumentDesk({
         <label>Service frequency<input value={contract.frequency} onChange={e => setContract({ ...contract, frequency: e.target.value })} placeholder="Weekly, monthly, or one time" /></label>
         <div className="documentMoney"><label>Price $<input type="number" min="0" value={contract.price} onChange={e => setContract({ ...contract, price: number(e.target.value) })} /></label><label>Price basis<input value={contract.priceUnit} onChange={e => setContract({ ...contract, priceUnit: e.target.value })} /></label></div>
         <label>Payment terms<input value={contract.paymentTerms} onChange={e => setContract({ ...contract, paymentTerms: e.target.value })} /></label>
+        <label>Opening wording<textarea rows={4} value={contract.intro || ""} onChange={e => setContract({ ...contract, intro: e.target.value })} /></label>
         <label>Custom terms<textarea rows={12} value={contract.terms} onChange={e => setContract({ ...contract, terms: e.target.value })} /></label>
+        <label>After-signature wording<textarea rows={3} value={contract.afterSign || ""} onChange={e => setContract({ ...contract, afterSign: e.target.value })} /></label>
         <label>Status<select value={contract.status} disabled={contract.status === 'Signed'} onChange={e => setContract({ ...contract, status: e.target.value as Contract['status'] })}><option>Draft</option><option>Sent</option>{contract.status === 'Signed' && <option>Signed</option>}</select></label>
         </fieldset>
         <div className="documentSignatures"><p>Provider: <b>{contract.providerSignature || 'Awaiting signature'}</b></p><p>Client: <b>{contract.clientSignature || 'Awaiting signature'}</b></p></div>
         <label>Typed signature<input value={signature} onChange={e => setSignature(e.target.value)} placeholder="Full name of person signing" /></label>
         <div className="documentActions"><button className="quiet" onClick={() => { try { const next = signContract(contract, 'provider', signature); saveContract(next); setSignature(''); } catch (e) { setNotice((e as Error).message); } }}>Sign as provider</button><button className="quiet" onClick={() => { try { const next = signContract(contract, 'client', signature); saveContract(next); setSignature(''); } catch (e) { setNotice((e as Error).message); } }}>Sign as client</button></div>
-        <div className="documentActions"><button onClick={() => saveContract()}>Save agreement</button><button className="quiet" onClick={() => void sharePdf()}>Share PDF</button>{(contract.providerSignature || contract.clientSignature) && <button className="quiet" onClick={() => { const draft = blankContract(contracts, contract.kind); setContract({ ...contract, id: draft.id, number: draft.number, status: 'Draft', providerSignature: '', providerSignedAt: '', clientSignature: '', clientSignedAt: '' }); setNotice('Revision created. Review and save it as a new agreement.'); }}>Create revision</button>}{contract.status === 'Signed' && <button className="quiet" onClick={() => { saveContract(contract); setContract(renewContract(contract, contracts)); setNotice('Renewal created. Review the dates and price, then save it as a new agreement.'); }}>Create renewal</button>}</div>
+        <div className="documentActions"><button onClick={() => saveContract()}>Save agreement</button><button className="quiet" onClick={() => { try { if (!contract.terms.trim()) { setNotice('Enter your contract wording first.'); return; } localStorage.setItem(`${namespace}:contract-template:v1`, JSON.stringify({ title: contract.title, intro: contract.intro || '', terms: contract.terms, after: contract.afterSign || '' })); setNotice('Your contract template is saved for new agreements in this app. Existing agreements are unchanged.'); } catch { setNotice('Could not save the template. Check device storage.'); } }}>Use wording for new contracts</button><button className="quiet" onClick={() => void sharePdf()}>Share PDF</button>{(contract.providerSignature || contract.clientSignature) && <button className="quiet" onClick={() => { const draft = blankContract(contracts, contract.kind); setContract({ ...contract, id: draft.id, number: draft.number, status: 'Draft', providerSignature: '', providerSignedAt: '', clientSignature: '', clientSignedAt: '' }); setNotice('Revision created. Review and save it as a new agreement.'); }}>Create revision</button>}{contract.status === 'Signed' && <button className="quiet" onClick={() => { saveContract(contract); setContract(renewContract(contract, contracts)); setNotice('Renewal created. Review the dates and price, then save it as a new agreement.'); }}>Create renewal</button>}</div>
       </section>}
       {notice && (
         <p role="status" className="documentNotice">
@@ -450,7 +469,7 @@ export function DocumentDesk({
             <p>No invoices yet.</p>
           )}
         </section>
-        <section><h3>Agreements</h3>{contracts.length ? contracts.map(item => <button key={item.id} onClick={() => { setContract(item); setEstimate(null); setInvoice(null); }}><span>{item.number}<small>{item.client.name} · {item.status}</small></span><b>{money2(item.price)}</b></button>) : <p>No agreements yet.</p>}</section>
+        <section><h3>Contracts &amp; agreements</h3>{contracts.length ? contracts.map(item => <button key={item.id} onClick={() => { setContract(item); setEstimate(null); setInvoice(null); }}><span>{item.number}<small>{item.client.name} · {item.status}</small></span><b>{money2(item.price)}</b></button>) : <p>No saved contracts in this app yet. Import a BidBroom backup in Settings to bring over existing contracts and your saved wording, or create a new agreement here.</p>}</section>
       </div>
     </div>
   );

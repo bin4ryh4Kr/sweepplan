@@ -25,7 +25,7 @@ export function normalizeRoomGuess(value: unknown): Pick<SurveyRoom, 'name' | 'k
     kind: kinds.includes(x.kind as RoomKind) ? x.kind as RoomKind : 'other',
     floor: floors.includes(x.floor as Floor) ? x.floor as Floor : '',
     condition: [0, 25, 35, 50].includes(Number(x.condition)) ? Number(x.condition) as SurveyRoom['condition'] : 0,
-    observations: Array.isArray(x.observations) ? x.observations.filter((v): v is string => typeof v === 'string').map(v => clean(v, 100)).filter(Boolean).slice(0, 5) : [],
+    observations: Array.isArray(x.observations) ? x.observations.filter((v): v is string => typeof v === 'string').map(v => clean(v, 240)).filter(Boolean).slice(0, 8) : [],
   };
 }
 

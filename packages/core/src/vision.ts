@@ -80,12 +80,12 @@ export async function analyzeRoomPhoto(
   const guess = await routeAi({
     task: "room",
     system: "You are a cleaning site survey assistant. Identify only visible facts. Never infer dimensions, square footage, or price from an image. Do not include people or personal information.",
-    prompt: `Room notes: ${notes.slice(0, 500) || "None"}. Identify the room type, visible floor, condition (0, 25, 35, or 50), and up to five brief cleaning tasks. Use an empty floor when unsure.`,
+    prompt: `Room notes: ${notes.slice(0, 1600) || "None"}. Identify the room type, visible floor, condition (0, 25, 35, or 50), and up to eight specific cleaning observations and tasks, naming the visible surface or fixture and work needed. Distinguish visible buildup from details needing confirmation; do not invent unseen work. Use an empty floor when unsure.`,
     images: [photo],
     schema: { type: "object", properties: {
       name: { type: "string" }, kind: { enum: ["bedroom", "full-bath", "half-bath", "kitchen", "living", "office", "other"] },
       floor: { enum: ["", "carpet", "tile", "wood", "concrete"] }, condition: { enum: [0, 25, 35, 50] },
-      observations: { type: "array", maxItems: 5, items: { type: "string" } },
+      observations: { type: "array", maxItems: 8, items: { type: "string", maxLength: 240 } },
     }, required: ["name", "kind", "floor", "condition", "observations"], additionalProperties: false },
   }, [settings.mode === 'device' ? deviceProvider() : compatibleProvider(settings)]);
   return normalizeRoomGuess(guess);

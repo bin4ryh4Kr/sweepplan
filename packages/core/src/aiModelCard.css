@@ -1,5 +1,5 @@
-.aiModelCard { margin: 18px 0; padding: 18px; border: 1px solid #d6e4df; border-radius: 14px; background: #f8fbfa; }
+.aiModelCard { margin: 18px 0; padding: 18px; border: 1px solid var(--border, #d6e4df); border-radius: 14px; background: var(--surface, #f8fbfa); }
 .aiModelCard h2 { margin: 0 0 8px; font-size: 19px; }
-.aiModelCard p { color: #4f6667; font-size: 13px; line-height: 1.5; }
-.aiModelCard button { border: 0; border-radius: 8px; background: #245b47; color: white; padding: 11px 15px; font: inherit; font-weight: 700; }
+.aiModelCard p { color: var(--muted, #4f6667); font-size: 13px; line-height: 1.5; }
+.aiModelCard button { border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent, white); padding: 11px 15px; font: inherit; font-weight: 700; }
 .aiModelCard button:disabled { opacity: .5; }

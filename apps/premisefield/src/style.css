@@ -1,7 +1,7 @@
 :root {
   font-family: Arial, Helvetica, sans-serif;
-  color: #152637;
-  background: #eef2f6;
+  color: var(--text, #152637);
+  background: var(--surface, #eef2f6);
   font-synthesis: none;
 }
 * {
@@ -23,8 +23,8 @@ button {
   min-height: 100dvh;
 }
 aside {
-  background: #101e2e;
-  color: #eaf4ff;
+  background: var(--accent);
+  color: var(--on-accent, #eaf4ff);
   width: 244px;
   flex: none;
   padding: 27px 14px;
@@ -42,7 +42,7 @@ aside {
   font-size: 31px;
   font-weight: 700;
   letter-spacing: -4px;
-  background: #2b7bef;
+  background: var(--accent);
   border-radius: 8px;
   width: 43px;
   height: 43px;
@@ -53,7 +53,7 @@ aside {
 .symbol span,
 .brand strong span,
 .mobileBrand span {
-  color: #b8e942;
+  color: var(--muted, #b8e942);
 }
 .brand strong {
   font-family: Arial, Helvetica, sans-serif;
@@ -62,7 +62,7 @@ aside {
 }
 .brand small {
   display: block;
-  color: #7d96aa;
+  color: var(--muted, #7d96aa);
   font-size: 8px;
   letter-spacing: 1.6px;
   margin-top: 3px;
@@ -70,7 +70,7 @@ aside {
 .sideLabel {
   font-size: 10px;
   letter-spacing: 1.5px;
-  color: #637d92;
+  color: var(--muted, #637d92);
   padding: 0 14px;
   margin-bottom: 11px;
 }
@@ -83,7 +83,7 @@ aside button {
   border-radius: 9px;
   text-align: left;
   background: none;
-  color: #9cb1c2;
+  color: var(--muted, #9cb1c2);
   padding: 13px 15px;
   display: flex;
   gap: 13px;
@@ -97,17 +97,17 @@ aside button span {
 }
 aside button b {
   font-size: 11px;
-  color: #c8dcf3;
+  color: var(--on-accent, #c8dcf3);
 }
 aside button.selected {
-  background: #203b56;
-  color: #b8e942;
+  background: var(--accent);
+  color: var(--muted, #b8e942);
 }
 .asideFoot {
   margin-top: auto;
-  border-top: 1px solid #25384a;
+  border-top: 1px solid var(--border, #25384a);
   padding: 20px 13px 0;
-  color: #536f85;
+  color: var(--muted, #536f85);
   font-size: 10px;
   letter-spacing: 1px;
 }
@@ -117,13 +117,13 @@ aside button.selected {
 }
 header {
   height: 66px;
-  background: #fff;
-  border-bottom: 1px solid #dbe3eb;
+  background: var(--surface, #fff);
+  border-bottom: 1px solid var(--border, #dbe3eb);
   padding: 0 32px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #8092a1;
+  color: var(--muted, #8092a1);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 1px;
@@ -132,7 +132,7 @@ header {
   display: none;
 }
 .live {
-  color: #3d886d;
+  color: var(--muted, #3d886d);
 }
 main {
   max-width: 1110px;
@@ -140,7 +140,7 @@ main {
   padding: 35px 32px 90px;
 }
 .eyebrow {
-  color: #3284dd;
+  color: var(--muted, #3284dd);
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 2px;
@@ -159,18 +159,18 @@ main {
   margin: 12px 0 4px;
 }
 .pageHead h1 span {
-  color: #2b7bef;
+  color: var(--muted, #2b7bef);
 }
 .pageHead p {
-  color: #7a8a99;
+  color: var(--muted, #7a8a99);
   font-size: 13px;
   margin: 0;
 }
 .action,
 .outline {
   border: 0;
-  background: #2478e8;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent, white);
   border-radius: 9px;
   padding: 13px 18px;
   font-size: 12px;
@@ -178,12 +178,12 @@ main {
   white-space: nowrap;
 }
 .action:hover {
-  background: #1464ce;
+  background: var(--accent);
 }
 .outline {
-  background: white;
-  color: #236ccc;
-  border: 1px solid #c6d6e5;
+  background: var(--surface, white);
+  color: var(--muted, #236ccc);
+  border: 1px solid var(--border, #c6d6e5);
 }
 .metrics {
   display: grid;
@@ -194,8 +194,8 @@ main {
 .metrics > div,
 .result,
 .panel {
-  background: #fff;
-  border: 1px solid #dbe3eb;
+  background: var(--surface, #fff);
+  border: 1px solid var(--border, #dbe3eb);
   border-radius: 12px;
 }
 .metrics > div {
@@ -205,7 +205,7 @@ main {
 .result small,
 .darkResult small {
   display: block;
-  color: #8b9cab;
+  color: var(--muted, #8b9cab);
   letter-spacing: 1.3px;
   font-size: 10px;
   font-weight: 800;
@@ -218,7 +218,7 @@ main {
 }
 .metrics strong.status {
   font-size: 17px;
-  color: #2576ca;
+  color: var(--muted, #2576ca);
 }
 .panel {
   padding: 23px;
@@ -228,7 +228,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid #e7edf3;
+  border-bottom: 1px solid var(--border, #e7edf3);
   padding-bottom: 15px;
   margin-bottom: 10px;
 }
@@ -241,19 +241,19 @@ main {
   font-size: 10px;
   letter-spacing: 1px;
   font-weight: 800;
-  color: #95a6b5;
+  color: var(--muted, #95a6b5);
 }
 .site {
   border: 0;
-  border-bottom: 1px solid #e8eef3;
+  border-bottom: 1px solid var(--border, #e8eef3);
   padding: 17px 3px;
   width: 100%;
-  background: white;
+  background: var(--surface, white);
   display: flex;
   align-items: center;
   text-align: left;
   gap: 20px;
-  color: #182b3c;
+  color: var(--text, #182b3c);
 }
 .site:last-child {
   border: 0;
@@ -267,21 +267,21 @@ main {
 }
 .site small {
   display: block;
-  color: #8495a4;
+  color: var(--muted, #8495a4);
   margin-top: 4px;
 }
 .site > span {
   font-weight: 800;
-  color: #2478e8;
+  color: var(--muted, #2478e8);
   font-size: 12px;
 }
 .site i {
   font-style: normal;
-  color: #8ba1b5;
+  color: var(--muted, #8ba1b5);
 }
 .empty {
   padding: 40px 5px;
-  color: #9babb8;
+  color: var(--muted, #9babb8);
   text-align: center;
   font-size: 13px;
 }
@@ -297,17 +297,17 @@ main {
   text-transform: uppercase;
   letter-spacing: 0.7px;
   font-weight: 800;
-  color: #607587;
+  color: var(--muted, #607587);
 }
 .field input,
 .field select {
-  border: 1px solid #cad7e3;
-  background: #f9fbfd;
+  border: 1px solid var(--border, #cad7e3);
+  background: var(--surface, #f9fbfd);
   border-radius: 8px;
-  color: #172c3d;
+  color: var(--text, #172c3d);
   font-size: 15px;
   padding: 13px;
-  outline-color: #2478e8;
+  outline-color: var(--border, #2478e8);
   min-width: 0;
 }
 .grid {
@@ -316,7 +316,7 @@ main {
   gap: 0 19px;
 }
 .footerActions {
-  border-top: 1px solid #e7edf3;
+  border-top: 1px solid var(--border, #e7edf3);
   padding-top: 20px;
   display: flex;
   justify-content: flex-end;
@@ -337,11 +337,11 @@ main {
   min-height: 151px;
 }
 .darkResult {
-  background: #132f4c;
-  color: white;
+  background: var(--accent);
+  color: var(--on-accent, white);
 }
 .darkResult small {
-  color: #9fc0dc;
+  color: var(--muted, #9fc0dc);
 }
 .darkResult strong {
   font-family: Arial, Helvetica, sans-serif;
@@ -361,25 +361,25 @@ main {
 .darkResult span,
 .result span {
   font-size: 11px;
-  color: #8ca2b4;
+  color: var(--muted, #8ca2b4);
 }
 .darkResult span {
-  color: #c4d8e8;
+  color: var(--muted, #c4d8e8);
 }
 .detail {
   display: flex;
   justify-content: space-between;
-  border-bottom: 1px solid #e9eef3;
+  border-bottom: 1px solid var(--border, #e9eef3);
   padding: 13px 2px;
   font-size: 13px;
-  color: #708397;
+  color: var(--muted, #708397);
 }
 .detail b {
-  color: #162b3c;
+  color: var(--text, #162b3c);
 }
 .warning {
-  color: #985f17;
-  background: #fff3da;
+  color: var(--text, #985f17);
+  background: var(--surface, #fff3da);
   border-radius: 8px;
   padding: 12px;
 }
@@ -399,11 +399,11 @@ nav {
     gap: 7px;
     font-family: Arial, Helvetica, sans-serif;
     font-size: 17px;
-    color: #162c46;
+    color: var(--text, #162c46);
     letter-spacing: -1px;
   }
   .mobileBrand span {
-    color: #2b7bef;
+    color: var(--muted, #2b7bef);
   }
   .mobileBrand img { width: 23px; height: 23px; border-radius: 5px; }
   header {
@@ -458,8 +458,8 @@ nav {
     right: 0;
     display: flex;
     overflow-x: auto;
-    background: #fff;
-    border-top: 1px solid #dbe3eb;
+    background: var(--surface, #fff);
+    border-top: 1px solid var(--border, #dbe3eb);
     padding: 8px 0 max(8px, env(safe-area-inset-bottom));
     z-index: 5;
   }
@@ -469,7 +469,7 @@ nav {
     min-height: 58px;
     border: 0;
     background: none;
-    color: #8498aa;
+    color: var(--muted, #8498aa);
     font-size: 22px;
     display: flex;
     flex-direction: column;
@@ -480,18 +480,18 @@ nav {
     font-weight: 800;
   }
   nav button.active {
-    color: #2478e8;
+    color: var(--muted, #2478e8);
   }
 }
 .mobileMore { position: fixed; inset: 0; z-index: 8; }
 .mobileMoreBackdrop { position: absolute; inset: 0; width: 100%; border: 0; background: #0c2034b8; }
-.mobileMoreSheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 760px; max-height: 75dvh; overflow-y: auto; margin: auto; padding: 18px 20px max(24px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: #fff; box-shadow: 0 -16px 45px #0c20344d; }
-.mobileMoreHeading { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 12px; font-size: 20px; color: #152637; }
-.mobileMoreHeading button { border: 0; background: none; color: #607587; font-size: 30px; min-width: 44px; min-height: 44px; }
-.mobileMoreSheet > button { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 12px; width: 100%; min-height: 64px; padding: 12px 6px; border: 0; border-top: 1px solid #e3eaf1; background: none; text-align: left; color: #152637; }
-.mobileMoreSheet > button span { grid-row: 1 / 3; font-size: 25px; color: #2478e8; }
+.mobileMoreSheet { position: absolute; left: 0; right: 0; bottom: 0; max-width: 760px; max-height: 75dvh; overflow-y: auto; margin: auto; padding: 18px 20px max(24px, env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; background: var(--surface, #fff); box-shadow: 0 -16px 45px #0c20344d; }
+.mobileMoreHeading { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 12px; font-size: 20px; color: var(--text, #152637); }
+.mobileMoreHeading button { border: 0; background: none; color: var(--muted, #607587); font-size: 30px; min-width: 44px; min-height: 44px; }
+.mobileMoreSheet > button { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 12px; width: 100%; min-height: 64px; padding: 12px 6px; border: 0; border-top: 1px solid var(--border, #e3eaf1); background: none; text-align: left; color: var(--text, #152637); }
+.mobileMoreSheet > button span { grid-row: 1 / 3; font-size: 25px; color: var(--muted, #2478e8); }
 .mobileMoreSheet > button b { font-size: 15px; }
-.mobileMoreSheet > button small { font-size: 12px; color: #708397; }
+.mobileMoreSheet > button small { font-size: 12px; color: var(--muted, #708397); }
 @media (max-width: 480px) {
   .pageHead {
     display: block;

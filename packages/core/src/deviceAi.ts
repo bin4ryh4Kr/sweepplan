@@ -222,7 +222,7 @@ export async function askDevice(a: AiRequest): Promise<Record<string, unknown>> 
     const call = c.completion({
       messages: [{ role: 'system', content: a.system }, { role: 'user', content: text }],
       jinja: true, enable_thinking: false, grammar: schemaToGrammar(schema),
-      n_predict: 400, temperature: 0, // no randomness: the same photo should give the same answer
+      n_predict: a.task === 'scope' || a.task === 'home' ? 1200 : a.task === 'room' ? 900 : 400, temperature: 0, // no randomness: the same photo should give the same answer
       ...(images.length ? { media_paths_json: JSON.stringify(images) } : {}),
     } as Parameters<LlamaContext['completion']>[0]);
     running = call.then(() => {}, () => {}).finally(() => { running = null; if (!busy) scheduleIdle(); });
@@ -234,6 +234,7 @@ export async function askDevice(a: AiRequest): Promise<Record<string, unknown>> 
     });
     const res = r as { tokens_evaluated?: number; tokens_predicted?: number };
     note(`answer in ${secs(t2)}: read ${res.tokens_evaluated ?? '?'} tokens, wrote ${res.tokens_predicted ?? '?'}; total ${secs(started)}`);
+    if (r.stopped_limit) throw new Error('The AI reached its response limit before finishing. Try a smaller section of work.');
     return parseAiObject(String(r.content || r.text || ''));
   } finally {
     busy = false; stageNow = '';

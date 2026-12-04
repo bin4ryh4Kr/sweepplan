@@ -4,6 +4,7 @@ export type Contract = {
   id: string; number: string; date: string; endDate: string; kind: Kind;
   client: Client; provider: string; title: string; scope: string; frequency: string;
   price: number; priceUnit: string; paymentTerms: string; terms: string;
+  intro?: string; afterSign?: string;
   status: 'Draft' | 'Sent' | 'Signed';
   providerSignature: string; providerSignedAt: string;
   clientSignature: string; clientSignedAt: string;

@@ -1,11 +1,11 @@
-.appLock { min-height:100dvh; display:grid; place-items:center; padding:24px; background:#edf2f1; color:#183b31; }
-.appLock section,.appLockSettings { background:#fff; border:1px solid #dce5e3; border-radius:16px; padding:24px; width:min(100%,390px); box-shadow:0 14px 36px #173b3114; }
-.appLock span { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:#dcebe4; color:#245b47; font-size:24px; }
+.appLock { min-height:100dvh; display:grid; place-items:center; padding:24px; background:var(--surface, #edf2f1); color:var(--text, #183b31); }
+.appLock section,.appLockSettings { background:var(--surface, #fff); border:1px solid var(--border, #dce5e3); border-radius:16px; padding:24px; width:min(100%,390px); box-shadow:0 14px 36px #173b3114; }
+.appLock span { display:grid; place-items:center; width:42px; height:42px; border-radius:12px; background:var(--surface-soft, #dcebe4); color:var(--text, #245b47); font-size:24px; }
 .appLock h1,.appLockSettings h2 { margin:16px 0 7px; }
-.appLock p,.appLockSettings p { color:#667d76; font-size:13px; line-height:1.5; }
-.appLock input,.appLockSettings input { display:block; width:100%; margin:14px 0; border:1px solid #cadad5; border-radius:9px; padding:12px; font:inherit; }
-.appLock button,.appLockSettings button { border:0; border-radius:9px; background:#245b47; color:#fff; padding:12px 15px; font:inherit; font-weight:700; }
+.appLock p,.appLockSettings p { color:var(--muted, #667d76); font-size:13px; line-height:1.5; }
+.appLock input,.appLockSettings input { display:block; width:100%; margin:14px 0; border:1px solid var(--border, #cadad5); border-radius:9px; padding:12px; font:inherit; }
+.appLock button,.appLockSettings button { border:0; border-radius:9px; background:var(--accent); color:var(--on-accent, #fff); padding:12px 15px; font:inherit; font-weight:700; }
 .appLockSettings { width:100%; margin:20px 0; }
-.appLockSettings label { display:block; margin:12px 0; font-size:12px; font-weight:700; color:#526d66; }
-.appLockSettings .quiet { margin-left:8px; background:#e8efed; color:#245b47; }
+.appLockSettings label { display:block; margin:12px 0; font-size:12px; font-weight:700; color:var(--muted, #526d66); }
+.appLockSettings .quiet { margin-left:8px; background:var(--surface, #e8efed); color:var(--text, #245b47); }
 .appLockSettings button:disabled,.appLock button:disabled { opacity:.5; }

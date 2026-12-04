@@ -1,3 +1,4 @@
+import { validContractTemplate } from "./contractTemplate";
 export type MigrationApp = "roomleaf" | "premisefield";
 
 type RecordValue = Record<string, unknown>;
@@ -60,6 +61,7 @@ function legacyContract(value: RecordValue, kind: string) {
     id: text(value.id), number: text(value.number), date: text(value.date),
     endDate: text(value.end) || text(value.date), kind, client: owner,
     provider: text(value.ourName), title: text(value.title_) || text(value.title) || (residential ? "Home Cleaning Service Agreement" : "Commercial Cleaning Service Agreement"),
+    intro: text(value.intro), afterSign: text(value.afterSign),
     scope: text(value.service), frequency: text(value.frequency),
     price: residential ? number(value.visit) || number(value.monthly) : number(value.monthly),
     priceUnit: residential ? "per visit" : "per month", paymentTerms: text(value.payTerms), terms: text(value.clauses),
@@ -109,6 +111,8 @@ export function previewLegacyMigration(raw: string, app: MigrationApp): LegacyMi
     "leads:v1": leads, "workers:v1": workers, "visits:v1": visits,
     "punches:v1": punches, "expenses:v1": expenses, "trips:v1": trips,
   };
+  const wording = isObject(parsed.contractWording) ? parsed.contractWording[kind] : null;
+  if (validContractTemplate(wording)) values["contract-template:v1"] = wording;
   if (isObject(parsed.rates)) values["rates:v1"] = parsed.rates;
   if (isObject(parsed.costs)) values["costs:v1"] = parsed.costs;
   const counts = Object.fromEntries(Object.entries(values).filter(([, value]) => Array.isArray(value)).map(([key, value]) => [key, (value as unknown[]).length]));
@@ -136,6 +140,9 @@ export function applyLegacyMigration(app: MigrationApp, migration: LegacyMigrati
       let parsed: unknown = [];
       try { parsed = current ? JSON.parse(current) : []; } catch { /* current app will retain no malformed data */ }
       localStorage.setItem(key, JSON.stringify(mergeById(parsed, incoming)));
+    } else if (name === 'contract-template:v1' && localStorage.getItem(key) && !includeSettings) {
+      // Keep the current template unless the user elects to replace settings.
+      continue;
     } else localStorage.setItem(key, JSON.stringify(incoming));
   }
 }

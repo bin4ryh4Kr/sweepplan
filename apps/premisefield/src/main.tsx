@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  AppearanceSettings,
+  initializeAppearance,
   AiModelCard,
   AppLock,
   AppLockSettings,
@@ -24,6 +26,8 @@ import {
   type SurveyRoom,
 } from "@cleaning/core";
 import "./style.css";
+import "../../../packages/core/src/appearance.css";
+initializeAppearance("premisefield");
 
 const siteKey = "premisefield:sites:v1";
 const costKey = "premisefield:costs:v1";
@@ -75,6 +79,7 @@ function App() {
     | "model"
     | "documents"
     | "operations"
+    | "preferences"
     | "settings"
   >("sites");
   const [moreOpen, setMoreOpen] = useState(false);
@@ -172,9 +177,9 @@ function App() {
         <div className="sideLabel lower">CONFIGURATION</div>
         <button
           className={tab === "settings" ? "selected" : ""}
-          onClick={() => setTab("settings")}
+          onClick={() => setTab("preferences")}
         >
-          ⚙ <span>Cost settings</span>
+          ⚙ <span>Settings</span>
         </button>
         <div className="asideFoot">FIELD QUOTING / v0.1</div>
       </aside>
@@ -531,6 +536,7 @@ function App() {
               />
             </>
           )}
+          {tab === "preferences" && <><h1>Settings</h1><AppearanceSettings app="premisefield" /><button className="settingsBusiness" onClick={() => setTab("settings")}>Business profile, pricing and app lock →</button><DataVault app="premisefield" /></>}
           {tab === "settings" && (
             <>
               <div className="eyebrow">CONFIGURATION / PRICING ENGINE</div>
@@ -619,7 +625,7 @@ function App() {
                 </div>
               </div>
               <AiModelCard />
-              <DataVault app="premisefield" />
+
             </>
           )}
         </main>
@@ -648,7 +654,7 @@ function App() {
           >
             ▤<small>Docs</small>
           </button>
-          <button className={moreOpen || ["scan", "operations", "settings"].includes(tab) ? "active" : ""} aria-expanded={moreOpen} aria-controls="premisefield-more" onClick={() => setMoreOpen(open => !open)}>⋯<small>More</small></button>
+          <button className={moreOpen || ["scan", "operations", "settings", "preferences"].includes(tab) ? "active" : ""} aria-expanded={moreOpen} aria-controls="premisefield-more" onClick={() => setMoreOpen(open => !open)}>⋯<small>More</small></button>
         </nav>
         {moreOpen && <div className="mobileMore" id="premisefield-more">
           <button className="mobileMoreBackdrop" aria-label="Close more menu" onClick={() => setMoreOpen(false)} />
@@ -656,7 +662,7 @@ function App() {
             <div className="mobileMoreHeading"><strong>More in SweepPlan</strong><button aria-label="Close more menu" onClick={() => setMoreOpen(false)}>×</button></div>
             <button onClick={() => { setTab("scan"); setMoreOpen(false); }}><span>◎</span><b>Room scan</b><small>Capture a space</small></button>
             <button onClick={() => { setTab("operations"); setMoreOpen(false); }}><span>☷</span><b>Operations</b><small>Schedule, crew and costs</small></button>
-            <button onClick={() => { setTab("settings"); setMoreOpen(false); }}><span>⚙</span><b>Cost settings</b><small>Pricing and backup</small></button>
+            <button onClick={() => { setTab("preferences"); setMoreOpen(false); }}><span>⚙</span><b>Settings</b><small>Appearance, backup and pricing</small></button>
           </div>
         </div>}
       </div>

@@ -5,6 +5,7 @@ import { Share } from "@capacitor/share";
 import {
   EXPENSE_CATEGORIES,
   expensesCsv,
+  filterLeads,
   leadPipeline,
   mileageCsv,
   mileageValue,
@@ -135,6 +136,9 @@ export function OperationsDesk({
   const [section, setSection] = useState<
     "pipeline" | "schedule" | "crew" | "time" | "expenses" | "miles"
   >("pipeline");
+  const [leadQuery, setLeadQuery] = useState("");
+  const [leadStage, setLeadStage] = useState<Lead["stage"] | "all">("all");
+  const [dueOnly, setDueOnly] = useState(false);
   const [receiptImage, setReceiptImage] = useState('');
   const [receiptGuess, setReceiptGuess] = useState<ReceiptGuess | null>(null);
   const [receiptBusy, setReceiptBusy] = useState(false);
@@ -212,6 +216,7 @@ export function OperationsDesk({
   const stats = leadPipeline(leads),
     capacity = weeklyCapacity(workers, visits),
     conflicts = visitConflicts(visits);
+  const visibleLeads = filterLeads(leads, leadQuery, leadStage, dueOnly);
   const exportCsv = async (filename: string, contents: string) => {
     try {
       setNotice(await shareCsv(filename, contents));
@@ -344,18 +349,27 @@ export function OperationsDesk({
             <button onClick={saveLead}>Save lead</button>
           </div>
           <div className="opsCard">
-            <h3>Leads</h3>
-            {leads.length ? (
-              leads.map((x) => (
+            <h3>Follow up and win work</h3>
+            <p>Overdue and today’s follow-ups come first, then open leads without a follow-up date.</p>
+            <div className="opsGrid">
+              <label>Search leads<input type="search" value={leadQuery} onChange={e => setLeadQuery(e.target.value)} placeholder="Name, contact, or notes" /></label>
+              <label>Stage<select value={leadStage} onChange={e => setLeadStage(e.target.value as Lead["stage"] | "all")}><option value="all">All stages</option>{STAGES.map(stage => <option key={stage}>{stage}</option>)}</select></label>
+            </div>
+            <button className="quiet" aria-pressed={dueOnly} onClick={() => setDueOnly(!dueOnly)}>{dueOnly ? "Show all follow-ups" : `Due follow-ups (${stats.due})`}</button>
+            <p role="status">{visibleLeads.length} of {leads.length} leads</p>
+            {visibleLeads.length ? (
+              visibleLeads.map((x) => (
                 <div className="opsRow" key={x.id}>
                   <div>
                     <b>{x.name}</b>
                     <small>
-                      {x.stage} · {x.next || "No follow-up date"} ·{" "}
+                      {x.stage} · {x.next || "No follow-up date"}{x.stage !== "Won" && x.stage !== "Lost" && x.next && x.next <= todayISO() ? (x.next < todayISO() ? " · Overdue" : " · Due today") : ""} ·{" "}
                       {usd(x.monthly)}/mo
                     </small>
                   </div>
                   <div>
+                    {x.phone.trim() && <a href={`tel:${x.phone.replace(/[^+0-9*#]/g, "")}`} aria-label={`Call ${x.name}`}>Call</a>}
+                    {x.email.trim() && <a href={`mailto:${encodeURIComponent(x.email.trim())}`} aria-label={`Email ${x.name}`}>Email</a>}
                     <button className="quiet" onClick={() => setLead(x)}>
                       Edit
                     </button>
@@ -366,7 +380,7 @@ export function OperationsDesk({
                 </div>
               ))
             ) : (
-              <p className="opsEmpty">No leads yet.</p>
+              <p className="opsEmpty">{leads.length ? "No leads match these filters." : "Add your first inquiry above to start tracking follow-ups."}</p>
             )}
           </div>
         </>

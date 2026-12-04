@@ -1,15 +1,15 @@
 .photoSurvey {
-  --survey-accent: #245b47;
+  --survey-accent: var(--accent);
 }
 .workspace .photoSurvey {
-  --survey-accent: #2478e8;
+  --survey-accent: var(--accent);
 }
 .photoSurvey h2,
 .photoSurvey h3 {
   margin: 0 0 9px;
 }
 .photoSurvey p {
-  color: #708291;
+  color: var(--muted, #708291);
   line-height: 1.5;
 }
 .surveyIntro {
@@ -19,11 +19,11 @@
 .surveyCapture,
 .surveyReview,
 .surveyRooms {
-  border: 1px solid #dce3e6;
+  border: 1px solid var(--border, #dce3e6);
   border-radius: 13px;
   padding: 18px;
   margin: 17px 0;
-  background: #fff;
+  background: var(--surface, #fff);
 }
 .surveyConfig label,
 .surveyReview label {
@@ -38,11 +38,11 @@
 .photoSurvey select,
 .photoSurvey textarea {
   width: 100%;
-  border: 1px solid #cdd9df;
+  border: 1px solid var(--border, #cdd9df);
   border-radius: 8px;
-  background: #fff;
+  background: var(--surface, #fff);
   padding: 11px;
-  color: #173044;
+  color: var(--text, #173044);
   min-width: 0;
 }
 .photoSurvey textarea {
@@ -53,7 +53,7 @@
   border: 0;
   border-radius: 9px;
   background: var(--survey-accent);
-  color: #fff;
+  color: var(--on-accent, #fff);
   padding: 12px 15px;
   font-size: 12px;
   font-weight: 700;
@@ -64,7 +64,7 @@
 .surveyConfig small {
   display: block;
   line-height: 1.4;
-  color: #7e8f9d;
+  color: var(--muted, #7e8f9d);
 }
 .surveyCapture img {
   display: block;
@@ -85,31 +85,31 @@
 .surveyArHelp {
   margin: 16px 0;
   padding: 13px;
-  border: 1px solid #d6e4e0;
+  border: 1px solid var(--border, #d6e4e0);
   border-radius: 10px;
-  background: #f6faf8;
+  background: var(--surface, #f6faf8);
 }
-.surveyArHelp b { color: var(--survey-accent); font-size: 13px; }
+.surveyArHelp b { color: var(--accent-text, #245b47); font-size: 13px; }
 .surveyArHelp p { margin: 7px 0 12px; font-size: 13px; }
 .surveyRooms > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  border-bottom: 1px solid #e3e8ec;
+  border-bottom: 1px solid var(--border, #e3e8ec);
   padding: 10px 0;
 }
 .surveyRooms > div button {
   background: none;
-  color: var(--survey-accent);
+  color: var(--accent-text, #245b47);
   padding: 6px;
 }
 .surveyRooms > button {
   margin-top: 14px;
 }
 .surveyError {
-  background: #fff0e8;
-  color: #9c432b !important;
+  background: var(--surface, #fff0e8);
+  color: var(--muted, #9c432b) !important;
   padding: 10px;
   border-radius: 8px;
 }

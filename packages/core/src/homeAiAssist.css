@@ -1,8 +1,8 @@
-.homeAi { border: 1px solid #d5e2dd; border-radius: 14px; padding: 18px; margin: 18px 0; background: #f8fbf9; }
+.homeAi { border: 1px solid var(--border, #d5e2dd); border-radius: 14px; padding: 18px; margin: 18px 0; background: var(--surface, #f8fbf9); }
 .homeAi h2 { margin: 0 0 7px; font-size: 18px; }
-.homeAi p, .homeAi small { color: #566b68; font-size: 13px; }
+.homeAi p, .homeAi small { color: var(--muted, #566b68); font-size: 13px; }
 .homeAi label { display: block; margin: 12px 0; font-size: 13px; font-weight: 650; }
-.homeAi textarea, .homeAi input { display: block; width: 100%; margin-top: 5px; padding: 10px; border: 1px solid #cbd9d4; border-radius: 8px; font: inherit; }
-.homeAi button { border: 0; border-radius: 8px; background: #245b47; color: white; padding: 10px 14px; font-weight: 700; }
+.homeAi textarea, .homeAi input { display: block; width: 100%; margin-top: 5px; padding: 10px; border: 1px solid var(--border, #cbd9d4); border-radius: 8px; font: inherit; }
+.homeAi button { border: 0; border-radius: 8px; background: var(--accent); color: var(--on-accent, white); padding: 10px 14px; font-weight: 700; }
 .homeAi button:disabled { opacity: .5; }
-.homeAiReview { margin-top: 14px; border-top: 1px solid #cbd9d4; padding-top: 12px; }
+.homeAiReview { margin-top: 14px; border-top: 1px solid var(--border, #cbd9d4); padding-top: 12px; }

@@ -48,3 +48,13 @@ it('migrates only commercial records into SweepPlan and converts operations reco
 it('rejects arbitrary JSON before it can be imported', () => {
   expect(() => previewLegacyMigration('{"estimates":[]}', 'roomleaf')).toThrow(/B&M Bids backup/);
 });
+
+it('includes the correct saved contract wording for each app', () => {
+  const source = JSON.parse(legacyBackup);
+  source.contractWording = {
+    residential: { title: 'My home contract', intro: 'Opening', terms: 'Home terms', after: 'Thank you' },
+    commercial: { title: 'My commercial contract', intro: '', terms: 'Office terms', after: '' },
+  };
+  expect(previewLegacyMigration(JSON.stringify(source), 'roomleaf').values['contract-template:v1']).toEqual(source.contractWording.residential);
+  expect(previewLegacyMigration(JSON.stringify(source), 'premisefield').values['contract-template:v1']).toEqual(source.contractWording.commercial);
+});

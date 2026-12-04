@@ -299,8 +299,8 @@ export function PhotoSurvey({
               update({
                 observations: e.target.value
                   .split("\n")
-                  .slice(0, 5)
-                  .map((v) => v.slice(0, 100)),
+                  .slice(0, 8)
+                  .map((v) => v.slice(0, 240)),
               })
             }
           />

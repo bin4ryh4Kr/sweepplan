@@ -1,5 +1,7 @@
+import { validContractTemplate } from "./contractTemplate";
 import { useState } from "react";
-import { Capacitor } from "@capacitor/core";
+import { validAppearance } from "./Appearance";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
 import { Share } from "@capacitor/share";
 import { applyLegacyMigration, previewLegacyMigration, type LegacyMigration } from "./legacyMigration";
@@ -13,7 +15,10 @@ type Backup = {
   createdAt: string;
   values: Record<string, unknown>;
 };
+const BackupFiles = registerPlugin<{ save(options: { name: string; data: string }): Promise<void>; open(): Promise<{ data: string }> }>("BackupFiles");
 const operational = [
+  "contract-template:v1",
+  "appearance:v1",
   "leads:v1",
   "workers:v1",
   "visits:v1",
@@ -185,7 +190,11 @@ export function parseBackup(raw: string, app: AppKind): Backup {
     throw new Error("Backup contains unknown data fields.");
   for (const key of keys) {
     const item = b.values[key];
-    if (key.startsWith("rates:")) {
+    if (key === "contract-template:v1") {
+      if (!validContractTemplate(item)) throw new Error("Invalid contract template.");
+    } else if (key === "appearance:v1") {
+      if (!validAppearance(item)) throw new Error("Invalid appearance settings.");
+    } else if (key.startsWith("rates:")) {
       if (
         !object(item) ||
         !Array.isArray(item.tiers) ||
@@ -229,6 +238,21 @@ export function DataVault({ app }: { app: AppKind }) {
   const [migrationConfirmed, setMigrationConfirmed] = useState(false);
   const [includeSettings, setIncludeSettings] = useState(false);
   const [notice, setNotice] = useState("");
+  const [busy, setBusy] = useState(false);
+  const drive = async (restoreFile: boolean) => {
+    setBusy(true);
+    try {
+      if (restoreFile) {
+        const result = await BackupFiles.open();
+        setCandidate(parseBackup(result.data, app)); setConfirmed(false);
+        setNotice("Review this backup before restoring. Your data has not changed.");
+      } else {
+        await BackupFiles.save({ name: backupName(app), data: JSON.stringify(snapshot(app)) });
+        setNotice("Backup written to your chosen location. Google Drive handles upload and sync.");
+      }
+    } catch(cause) { if (restoreFile) { setCandidate(null); setConfirmed(false); } setNotice(cause instanceof Error ? cause.message : "Backup action failed."); }
+    finally { setBusy(false); }
+  };
   const exportNow = async () => {
     try {
       await shareBackup(app);
@@ -311,7 +335,8 @@ export function DataVault({ app }: { app: AppKind }) {
   };
   return (
     <div className="dataVault">
-      <h2>Your data</h2>
+      <h2>Backup and restore</h2>
+      {Capacitor.isNativePlatform() && <section><h3>Google Drive backup</h3><p>Choose Google Drive in the file picker’s menu, then select your account and folder. Install and sign in to the Drive app if it is missing. Backups are manual; they contain your business records. AI model downloads are not included.</p><div className="vaultActions"><button disabled={busy} onClick={() => void drive(false)}>Back up to Google Drive / Files</button><button disabled={busy} onClick={() => void drive(true)}>Restore from Google Drive / Files</button></div></section>}
       <p>
         Save a backup before replacing this app’s records. Each app has its own
         backup format and storage.
@@ -370,6 +395,7 @@ export function DataVault({ app }: { app: AppKind }) {
       {migration && (
         <div className="vaultPreview migrationPreview">
           <h3>Migrate from B&amp;M Bids</h3>
+          {migration.values["contract-template:v1"] ? <p>Your saved contract template is included. An existing template is kept unless you select replacement below.</p> : null}
           <p>
             Only {app === "roomleaf" ? "residential" : "commercial"} bids,
             documents, agreements, and leads will enter {appName(app)}. Existing
@@ -387,7 +413,7 @@ export function DataVault({ app }: { app: AppKind }) {
               checked={includeSettings}
               onChange={(e) => setIncludeSettings(e.target.checked)}
             />
-            Replace this app’s pricing and cost settings with the B&amp;M Bids settings.
+            Replace existing pricing, cost settings, and contract template with the B&amp;M Bids settings.
           </label>
           {(migration.skippedContracts > 0 || migration.skippedReceiptPhotos > 0) && (
             <p className="migrationNote">
