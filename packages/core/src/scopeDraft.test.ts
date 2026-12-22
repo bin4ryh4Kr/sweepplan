@@ -32,6 +32,7 @@ it('files organized notes completely without asking the AI', async () => {
 it('reports a remark beside organized rooms instead of dropping it', async () => {
   const result = await draft([], 'Kitchen: mop. Dog is friendly.');
   expect(result.missing).toEqual(['Dog is friendly']);
+  expect((await draft([], 'Church cleaned every week. Nave: vacuum.')).missing).toEqual(['Church cleaned every week']);
 });
 
 it('merges loose work into an organized room', async () => {

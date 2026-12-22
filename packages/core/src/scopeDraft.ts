@@ -73,7 +73,8 @@ export function readNotes(notes: string): ScopeNotes {
   return { frequency, work: unique(work), limits: unique(limits) };
 }
 
-const ACTION = /\b(?:clean|vacuum|mop|wipe|dust|scrub|sweep|empty|disinfect|sanitize|polish|wash|restock|refill|degrease|remove|take out|change|organize|tidy|straighten|spot|buff|wax|shampoo|deodorize|rinse)\w*\b/i;
+// "Clean" only as an instruction: "Church cleaned every week" is a remark.
+const ACTION = /\bclean\b|\b(?:vacuum|mop|wipe|dust|scrub|sweep|empty|disinfect|sanitize|polish|wash|restock|refill|degrease|remove|take out|change|organize|tidy|straighten|spot|buff|wax|shampoo|deodorize|rinse)\w*\b/i;
 
 /** Notes already written as "Kitchen: mop, wipe counters" need no AI. Only loose sentences are worth sending to it. */
 export function sortNotes(work: string[]): { areas: ScopeArea[]; loose: string[] } {
