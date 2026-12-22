@@ -60,6 +60,7 @@ export function DocumentDesk({
   const [notice, setNotice] = useState("");
   const [aiNotes, setAiNotes] = useState('');
   const [aiScope, setAiScope] = useState('');
+  const [aiCheck, setAiCheck] = useState<{ missing: string[]; added: string[] }>({ missing: [], added: [] });
   const [aiDocumentId, setAiDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   useEffect(() => { setAiNotes(''); setAiScope(''); setAiDocumentId(''); }, [estimate?.id]);
@@ -241,11 +242,17 @@ export function DocumentDesk({
             <label>Notes for AI scope draft<textarea value={aiNotes} onChange={e => setAiNotes(e.target.value)} placeholder="Describe the work you saw" /></label>
             <button disabled={(!aiNotes.trim() && !estimate.scope?.trim() && !estimate.items.some(item => item.desc.trim())) || aiBusy} onClick={async () => {
               setAiBusy(true); setAiScope(''); setAiDocumentId(estimate.id);
-              try { setAiScope(await suggestScope([deviceProvider()], estimate.kind === 'residential' ? 'Residential cleaning' : 'Commercial cleaning', scopeNotes(estimate, aiNotes))); }
+              try {
+                const draft = await suggestScope([deviceProvider()], estimate.kind === 'residential' ? 'Residential cleaning' : 'Commercial cleaning', scopeNotes(estimate, aiNotes));
+                setAiScope(draft.text); setAiCheck(draft);
+              }
               catch (cause) { setNotice(cause instanceof Error ? cause.message : 'AI scope failed.'); }
               finally { setAiBusy(false); }
             }}>{aiBusy ? 'Writing…' : 'Draft with on-phone AI'}</button>
-            {aiScope && aiDocumentId === estimate.id && <div><p>Review this draft:</p><textarea aria-label="Review AI scope draft" rows={10} value={aiScope} onChange={e => setAiScope(e.target.value)} /><button onClick={() => { setEstimate({ ...estimate, scope: aiScope }); setAiScope(''); }}>Use as scope of work</button></div>}
+            {aiScope && aiDocumentId === estimate.id && <div>
+              {aiCheck.missing.length > 0 && <div className="documentAiCheck" role="alert"><b>In your notes, but not in this draft:</b><ul>{aiCheck.missing.map(line => <li key={line}>{line}</li>)}</ul><button onClick={() => { setAiScope(`${aiScope.trim()}\n\nAlso from your notes:\n${aiCheck.missing.map(line => `- ${line}`).join('\n')}`); setAiCheck({ ...aiCheck, missing: [] }); }}>Add these to the draft</button></div>}
+              {aiCheck.added.length > 0 && <div className="documentAiCheck" role="alert"><b>Not in your notes. Check or remove:</b><ul>{aiCheck.added.map(line => <li key={line}>{line}</li>)}</ul></div>}
+              <p>Review this draft:</p><textarea aria-label="Review AI scope draft" rows={10} value={aiScope} onChange={e => setAiScope(e.target.value)} /><button onClick={() => { setEstimate({ ...estimate, scope: aiScope }); setAiScope(''); }}>Use as scope of work</button></div>}
           </div>
           <label>Recurring terms<input value={estimate.recurringRate} onChange={e => setEstimate({ ...estimate, recurringRate: e.target.value })} /></label>
           <label>Deposit requested<input type="number" min="0" value={estimate.deposit} onChange={e => setEstimate({ ...estimate, deposit: number(e.target.value) })} /></label>

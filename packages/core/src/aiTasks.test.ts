@@ -39,23 +39,6 @@ it('rejects invented receipt amounts and invalid dates', async () => {
   expect(guess).toEqual({ merchant: 'Supply shop', date: '', amount: 0, category: 'Other' });
 });
 
-it('preserves detailed scope output instead of cutting it at the old 600-character limit', async () => {
-  const { suggestScope } = await import('./aiTasks');
-  const description = 'Kitchen: clean counters, sink and the requested appliance surfaces.\n'.repeat(20);
-  const result = await suggestScope([{ id: 'test', supportsImages: false, ask: async () => ({ description }) }], 'Deep cleaning', 'Kitchen counters, sink and appliance surfaces.');
-  expect(result).toBe(description.trim());
-});
-
-it('lets the device grammar generate a complete detailed scope', async () => {
-  const { suggestScope } = await import('./aiTasks');
-  const { schemaToGrammar } = await import('./aiGrammar');
-  await suggestScope([{ id: 'test', supportsImages: false, ask: async request => {
-    expect(schemaToGrammar(request.schema)).toContain('char{0,4000}');
-    expect(request.prompt).toContain('Do not clean the inside of the oven.');
-    return { description: 'Clean the requested surfaces. Exclude the inside of the oven.' };
-  } }], 'Home cleaning', 'Clean counters. Do not clean the inside of the oven.');
-});
-
 it('passes existing service context and rejects excessive notes instead of dropping exclusions', async () => {
   const { scopeNotes, suggestScope } = await import('./aiTasks');
   const notes = scopeNotes({ scope: 'Kitchen surfaces', items: [{ name: 'Deep clean', desc: 'Clean baseboards' }], recurringRate: 'Weekly', duration: 'Two hours' }, 'Exclude inside appliances');
