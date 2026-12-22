@@ -26,7 +26,8 @@ import {
 import { readEntities, upsertEntity } from "./storage";
 import { readReceipt, type ReceiptGuess } from './aiTasks';
 import { INDUSTRY_MILE_RATE } from "./industry";
-import { deviceProvider } from './vision';
+import { aiProviders, useAiConsent } from './onlineAi';
+import { PhotoPicker } from './photos';
 import "./operationsDesk.css";
 
 const usd = (n: number) =>
@@ -63,17 +64,6 @@ async function shareCsv(filename: string, contents: string): Promise<string> {
   URL.revokeObjectURL(url);
   return "CSV downloaded.";
 }
-const receiptPhoto = async (file: File) => {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Choose a JPEG, PNG, or WebP receipt photo.');
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL('image/jpeg', 0.85);
-};
 const freshLead = (): Lead => ({
   id: crypto.randomUUID(),
   name: "",
@@ -142,6 +132,7 @@ export function OperationsDesk({
   const [receiptImage, setReceiptImage] = useState('');
   const [receiptGuess, setReceiptGuess] = useState<ReceiptGuess | null>(null);
   const [receiptBusy, setReceiptBusy] = useState(false);
+  const [consent, consentNote] = useAiConsent();
   const [receiptError, setReceiptError] = useState('');
   const [leads, setLeads] = useState<Lead[]>(() => readEntities(key("leads")));
   const [workers, setWorkers] = useState<Worker[]>(() =>
@@ -703,21 +694,16 @@ export function OperationsDesk({
           <div className="opsCard">
             <h3>Add expense</h3>
             <div className="opsAi">
-              <label>Receipt photo (optional)
-                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" onChange={async event => {
-                  const file = event.target.files?.[0];
-                  if (!file) return;
-                  setReceiptGuess(null); setReceiptError('');
-                  try { setReceiptImage(await receiptPhoto(file)); }
-                  catch (cause) { setReceiptImage(''); setReceiptError(cause instanceof Error ? cause.message : 'Could not open receipt.'); }
-                }} />
-              </label>
-              <button disabled={!receiptImage || receiptBusy} onClick={async () => {
+              <b>Receipt photo (optional)</b>
+              {consentNote}
+              <PhotoPicker label="Receipt photo" photos={receiptImage ? [receiptImage] : []} limit={1} disabled={receiptBusy} max={1600} quality={0.85}
+                onChange={next => { setReceiptGuess(null); setReceiptImage(next[0] || ''); }} onError={setReceiptError} />
+              <button disabled={!receiptImage || receiptBusy || !consent} onClick={async () => {
                 setReceiptBusy(true); setReceiptError(''); setReceiptGuess(null);
-                try { setReceiptGuess(await readReceipt([deviceProvider()], receiptImage)); }
+                try { setReceiptGuess(await readReceipt(await aiProviders(), receiptImage)); }
                 catch (cause) { setReceiptError(cause instanceof Error ? cause.message : 'Could not read receipt.'); }
                 finally { setReceiptBusy(false); }
-              }}>{receiptBusy ? 'Reading…' : 'Read receipt on this phone'}</button>
+              }}>{receiptBusy ? 'Reading…' : 'Read receipt'}</button>
               {receiptGuess && <div><p>AI suggests: {receiptGuess.merchant || 'Unknown merchant'} · {receiptGuess.date || 'Date unclear'} · {usd(receiptGuess.amount)} · {receiptGuess.category}</p>
                 <button onClick={() => { setExpense(current => ({ ...current, merchant: receiptGuess.merchant || current.merchant, date: receiptGuess.date || current.date, amount: receiptGuess.amount || current.amount, category: receiptGuess.category })); setReceiptGuess(null); setReceiptImage(''); }}>Use suggestion in form</button>
               </div>}

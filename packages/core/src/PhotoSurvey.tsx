@@ -1,21 +1,10 @@
-import { useEffect, useState } from "react";
-import { Capacitor } from '@capacitor/core';
-import { analyzeRoomPhoto, newSurveyRoom, type VisionSettings } from "./vision";
+import { useState } from "react";
+import { analyzeRoomPhotos, newSurveyRoom } from "./vision";
+import { aiProviders, useAiConsent } from "./onlineAi";
+import { PhotoPicker } from "./photos";
 import { ROOM_KINDS, roomArea, type SurveyRoom } from "./roomSurvey";
 import { measureRoomFloor } from "./ar";
 import "./photoSurvey.css";
-
-async function resizePhoto(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("Choose a room image.");
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return canvas.toDataURL("image/jpeg", 0.78);
-}
 
 export function PhotoSurvey({
   rooms,
@@ -26,53 +15,30 @@ export function PhotoSurvey({
   onChange: (rooms: SurveyRoom[]) => void;
   onApply: (rooms: SurveyRoom[]) => void;
 }) {
-  const [settings, setSettings] = useState<VisionSettings>({
-    mode: 'device',
-    endpoint: "https://api.openai.com/v1/chat/completions",
-    model: "",
-    key: "",
-  });
-  const [photo, setPhoto] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
-  const [modelReady, setModelReady] = useState(false);
-  const [download, setDownload] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [filled, setFilled] = useState(false);
   const [draft, setDraft] = useState<SurveyRoom>(newSurveyRoom);
-  useEffect(() => {
-    let live = true;
-    void import('./deviceAi').then(({ installed }) => installed()).then(ok => { if (live) setModelReady(ok); }).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  const installModel = async () => {
-    setBusy(true); setError(''); setDownload(0);
-    try {
-      const { install, installed } = await import('./deviceAi');
-      await install(setDownload);
-      setModelReady(await installed());
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Could not download the AI model.');
-    } finally { setBusy(false); setDownload(null); }
-  };
+  const [consent, consentNote] = useAiConsent();
   const update = (patch: Partial<SurveyRoom>) =>
     setDraft((d) => ({ ...d, ...patch }));
   const add = () => {
     onChange([...rooms, draft]);
     setDraft(newSurveyRoom());
-    setPhoto("");
+    setPhotos([]);
+    setFilled(false);
     setNotes("");
     setError("");
   };
   const analyze = async () => {
-    if (!photo) {
-      setError("Take or choose a room photo first.");
-      return;
-    }
     setBusy(true);
     setError("");
     try {
-      const guess = await analyzeRoomPhoto(photo, notes, settings);
-      update(guess);
+      const guess = await analyzeRoomPhotos(await aiProviders(), photos, notes);
+      update({ ...guess, name: guess.name || draft.name });
+      setFilled(true);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Room analysis failed.",
@@ -105,84 +71,18 @@ export function PhotoSurvey({
           dimensions, then review every detail before it reaches the quote.
         </p>
       </div>
-      <div className="surveyConfig">
-        <label>AI runs on
-          <select value={settings.mode} onChange={e => setSettings(s => ({ ...s, mode: e.target.value as VisionSettings['mode'] }))}>
-            <option value="device">This phone (private, free)</option>
-            <option value="endpoint">My AI service</option>
-          </select>
-        </label>
-        {settings.mode === 'device' ? <div>
-          <p>{!Capacitor.isNativePlatform() ? 'On-phone AI is available in the installed app.' : modelReady ? 'On-phone AI is ready.' : 'Download the 2.8 GB model once. Photos and notes stay on this phone.'}</p>
-          {Capacitor.isNativePlatform() && !modelReady && <button type="button" onClick={() => void installModel()} disabled={busy}>{download === null ? 'Download on-phone AI' : `Downloading ${Math.round(download * 100)}%`}</button>}
-        </div> : <>
-        <label>
-          Vision API endpoint
-          <input
-            type="url"
-            value={settings.endpoint}
-            onChange={(e) =>
-              setSettings((s) => ({ ...s, endpoint: e.target.value }))
-            }
-          />
-        </label>
-        <label>
-          Vision model
-          <input
-            value={settings.model}
-            placeholder="Your model name"
-            onChange={(e) =>
-              setSettings((s) => ({ ...s, model: e.target.value }))
-            }
-          />
-        </label>
-        <label>
-          API key for this session
-          <input
-            type="password"
-            autoComplete="off"
-            value={settings.key}
-            onChange={(e) =>
-              setSettings((s) => ({ ...s, key: e.target.value }))
-            }
-          />
-        </label>
-        <small>
-          Photo leaves this device only when you tap Analyze. The key and photo
-          are not saved with the estimate.
-        </small>
-        </>}
-      </div>
       <div className="surveyCapture">
-        <input
-          aria-label="Room photo"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          onChange={async (e) => {
-            const file = e.target.files?.[0];
-            if (!file) return;
-            try {
-              setPhoto(await resizePhoto(file));
-              setError("");
-            } catch (cause) {
-              setError(
-                cause instanceof Error
-                  ? cause.message
-                  : "Could not open photo.",
-              );
-            }
-          }}
-        />
-        {photo && <img src={photo} alt="Selected room" />}
+        {consentNote}
+        <p>Take one to four photos of the same room. Stand in a corner so the floor shows.</p>
+        <PhotoPicker label="Room photo" photos={photos} limit={4} disabled={busy} onChange={setPhotos} onError={setError} />
         <textarea
           aria-label="Room notes"
           placeholder="Anything the photo misses?"
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
-        <button type="button" onClick={() => void analyze()} disabled={busy}>
-          {busy ? "Analyzing…" : "Analyze photo"}
+        <button type="button" onClick={() => void analyze()} disabled={busy || !consent || !photos.length}>
+          {busy ? "Working…" : photos.length > 1 ? "Analyze photos" : "Analyze photo"}
         </button>
       </div>
       {error && (
@@ -192,6 +92,7 @@ export function PhotoSurvey({
       )}
       <div className="surveyReview">
         <h3>Review this room</h3>
+        {filled && <p role="status">The AI filled in this room. Check each field, then add the size.</p>}
         <label>
           Room name
           <input
@@ -248,7 +149,7 @@ export function PhotoSurvey({
         </label>
         <div className="surveyArHelp">
           <b>AR floor measurement</b>
-          <p>Walk the room once, then aim the center + at each floor corner and mark all four corners in order. This measures a rectangular floor footprint—use the manual fields for irregular rooms.</p>
+          <p>Walk the room once, then aim the center + where the floor meets the walls and mark all four corners in order. Use the length and width boxes for rooms that are not rectangular.</p>
           <button type="button" onClick={() => void measure()} disabled={busy}>
             Open four-corner AR measure
           </button>
@@ -305,10 +206,11 @@ export function PhotoSurvey({
             }
           />
         </label>
+        {!roomArea(draft) && <p>Enter the length and width, or use AR, to add this room.</p>}
         <button
           type="button"
           onClick={add}
-          disabled={!draft.name.trim() || !roomArea(draft)}
+          disabled={busy || !draft.name.trim() || !roomArea(draft)}
         >
           Add reviewed room
         </button>

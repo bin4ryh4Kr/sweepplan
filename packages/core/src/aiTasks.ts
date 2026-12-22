@@ -1,10 +1,11 @@
 import { routeAi, type AiProvider } from './aiRouter';
+import { buildRequest } from './aiRequests';
 import { ADD_ONS } from './rates';
 import { EXPENSE_CATEGORIES } from './operations';
 import type { ResBid } from './calc';
+import { normalizeRoomGuess, type RoomKind } from './roomSurvey';
 import { checkDraft, dropInvented, mergeAreas, readAreas, readNotes, renderScope, sortNotes, type ScopeArea, type ScopeDraft } from './scopeDraft';
 
-const object = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const count = (value: unknown) => { const n = Math.floor(Number(value)); return Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; };
 const clean = (value: unknown, length: number) => typeof value === 'string' ? value.trim().slice(0, length) : '';
 const extraWords: Record<string, RegExp> = {
@@ -24,20 +25,30 @@ export type HomeGuess = { beds: number; full: number; half: number; cond: 0 | 25
 
 export async function suggestHome(providers: AiProvider[], notes: string, images: string[]): Promise<HomeGuess> {
   if (!notes.trim() && !images.length) throw new Error('Add walkthrough notes or a photo first.');
-  const result = await routeAi({
-    task: 'home',
-    system: 'You assist a house cleaner. Report only details supported by photos or notes. Use zero when unsure. Do not estimate area, price, hidden conditions, or rooms outside the photos.',
-    prompt: `Walkthrough notes: ${notes.slice(0, 2400) || 'None'}. Suggest room counts, condition and visible extra work. Give a detailed room-by-room cleaning assessment with observed surfaces, specific cleaning tasks, visible buildup, and access concerns where supported. Separate observations from details that need confirmation.`,
-    images,
-    schema: object({ beds: { type: 'integer' }, full: { type: 'integer' }, half: { type: 'integer' }, cond: { type: 'integer', enum: [0, 25, 35, 50] }, addOns: { type: 'array', maxItems: 6, items: { type: 'string', enum: ADD_ONS.map(a => a.id) } }, notes: { type: 'string', maxLength: 2400 } }),
-  }, providers);
-  const ids = ADD_ONS.map(a => a.id);
+  const cond = (value: unknown) => ([0, 25, 35, 50].includes(Number(value)) ? Number(value) : 0) as HomeGuess['cond'];
+  const guess: HomeGuess = { beds: 0, full: 0, half: 0, cond: 0, addOns: [], notes: '' };
+  const lines: string[] = [];
+  if (notes.trim()) {
+    const result = await routeAi(buildRequest({ task: 'home', notes }), providers);
+    const ids = ADD_ONS.map(a => a.id);
+    Object.assign(guess, {
+      beds: count(result.beds), full: count(result.full), half: count(result.half), cond: conditionFromNotes(notes, cond(result.cond)),
+      addOns: Array.isArray(result.addOns) ? [...new Set(result.addOns.filter((id): id is string => typeof id === 'string' && ids.includes(id) && extraWords[id]?.test(notes)))].slice(0, 6) : [],
+    });
+    if (clean(result.notes, 1200)) lines.push(clean(result.notes, 1200));
+  }
+  // Each photo is read as its own room. One request with every photo at once mixed the rooms up and skipped the notes.
+  const rooms: ReturnType<typeof normalizeRoomGuess>[] = [];
+  for (const image of images.slice(0, 4)) {
+    const room = normalizeRoomGuess(await routeAi(buildRequest({ task: 'room', images: [image] }), providers));
+    if (/^not a room\b/i.test(room.name)) { lines.push(`Photo ${images.indexOf(image) + 1}: no room visible.`); continue; }
+    rooms.push(room);
+    lines.push(`${room.name || 'Room'}: ${room.observations.join(' ')}`);
+  }
+  const seen = (kind: RoomKind) => rooms.filter(room => room.kind === kind).length;
   return {
-    beds: count(result.beds), full: count(result.full), half: count(result.half),
-    cond: images.length ? ([0, 25, 35, 50].includes(Number(result.cond)) ? Number(result.cond) as HomeGuess['cond'] : 0)
-      : conditionFromNotes(notes, [0, 25, 35, 50].includes(Number(result.cond)) ? Number(result.cond) as HomeGuess['cond'] : 0),
-    addOns: Array.isArray(result.addOns) ? [...new Set(result.addOns.filter((id): id is string => typeof id === 'string' && ids.includes(id) && (images.length > 0 || extraWords[id]?.test(notes))))].slice(0, 6) : [],
-    notes: clean(result.notes, 2400),
+    ...guess, beds: guess.beds || seen('bedroom'), full: guess.full || seen('full-bath'), half: guess.half || seen('half-bath'),
+    cond: Math.max(guess.cond, ...rooms.map(room => room.condition)) as HomeGuess['cond'], notes: lines.join('\n').slice(0, 4000),
   };
 }
 
@@ -52,13 +63,7 @@ export function applyHomeGuess(bid: ResBid, guess: HomeGuess): Partial<ResBid> {
 
 export type ReceiptGuess = { merchant: string; date: string; amount: number; category: string };
 export async function readReceipt(providers: AiProvider[], image: string): Promise<ReceiptGuess> {
-  const result = await routeAi({
-    task: 'receipt',
-    system: 'Read only printed facts on this cleaning business receipt. Use an empty string or zero when unclear. Never invent a merchant, date or amount.',
-    prompt: 'Read the merchant, purchase date in YYYY-MM-DD format, final amount paid, and best expense category.',
-    images: [image], detail: 'high',
-    schema: object({ merchant: { type: 'string' }, date: { type: 'string' }, amount: { type: 'number' }, category: { type: 'string', enum: EXPENSE_CATEGORIES } }),
-  }, providers);
+  const result = await routeAi(buildRequest({ task: 'receipt', images: [image] }), providers);
   const amount = Number(result.amount);
   return {
     merchant: clean(result.merchant, 80),
@@ -76,14 +81,7 @@ export async function suggestScope(providers: AiProvider[], service: string, not
   if (!sorted.areas.length && !sorted.loose.length) throw new Error('Describe the work first.');
   const finish = (areas: ScopeArea[]): ScopeDraft => ({ text: renderScope(read, areas), ...checkDraft(read, areas) });
   if (!sorted.loose.length) return finish(sorted.areas);
-  const text = (maxLength: number) => ({ type: 'string', maxLength });
-  const result = await routeAi({
-    task: 'scope',
-    system: "You organize a cleaner's notes into a cleaning scope. Go through the notes from start to end. For every area, list every task the notes give for it. Keep limits such as \"outside only\" with their task. Never add an area, task, method, product or price that is not in the notes.",
-    // The model only sees the shape if it is shown one; the grammar alone lets it finish early.
-    prompt: `Service: ${service.slice(0, 100) || 'Cleaning'}\nNotes:\n${sorted.loose.join('\n')}\n\nAnswer with JSON like this: {"areas":[{"area":"Area name","tasks":["First task","Second task"]},{"area":"Next area","tasks":["Task"]}]}\nInclude every area in the notes.`,
-    schema: object({ areas: { type: 'array', minItems: 1, maxItems: 20, items: object({ area: text(60), tasks: { type: 'array', minItems: 1, maxItems: 15, items: text(200) } }) } }),
-  }, providers);
+  const result = await routeAi(buildRequest({ task: 'scope', service, notes: sorted.loose.join('\n') }), providers);
   const areas = dropInvented(read, readAreas(result.areas));
   if (!areas.length && !sorted.areas.length) throw new Error('The AI did not return usable work. Try again, or write the scope yourself.');
   return finish(mergeAreas([...sorted.areas, ...areas]));

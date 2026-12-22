@@ -1,0 +1,10 @@
+.aiConsent { border: 1px solid var(--border, #d6e4df); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 14px; margin: 12px 0; background: var(--surface, #f8fbfa); }
+.aiConsent p { margin: 6px 0; font-size: 13px; line-height: 1.5; color: var(--text, #344e52); }
+.aiConsent button, .photoPickerButtons button { border: 0; border-radius: 8px; min-height: 44px; padding: 10px 14px; background: var(--accent); color: var(--on-accent, white); font: inherit; font-size: 13px; font-weight: 700; }
+.photoPicker { margin: 12px 0; }
+.photoPickerButtons { display: flex; flex-wrap: wrap; gap: 8px; }
+.photoPickerButtons button:disabled { opacity: .5; }
+.photoPickerThumbs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.photoPickerThumbs span { position: relative; }
+.photoPickerThumbs img { display: block; width: 104px; height: 104px; margin: 0; object-fit: cover; border-radius: 8px; }
+.photoPicker .photoPickerThumbs button { position: absolute; top: 0; right: 0; width: 36px; height: 36px; margin: 0; padding: 0; border: 0; border-radius: 0 8px 0 8px; background: rgb(0 0 0 / .65); color: #fff; font-size: 20px; line-height: 1; }

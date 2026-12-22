@@ -313,7 +313,7 @@ function App() {
                   <Field
                     label="Cleanable sq ft"
                     value={bid.sqft || ""}
-                    onChange={(v) => setNum("sqft", v)}
+                    onChange={(v) => { setNum("sqft", v); setBid((b) => ({ ...b, rooms: [] })); }}
                   />
                   <Field
                     label="Visits per week"

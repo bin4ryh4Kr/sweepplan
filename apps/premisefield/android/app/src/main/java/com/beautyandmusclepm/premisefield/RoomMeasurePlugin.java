@@ -53,7 +53,7 @@ public class RoomMeasurePlugin extends Plugin {
                 try {
                     ArCoreApk.InstallStatus status = ArCoreApk.getInstance().requestInstall(getActivity(), true);
                     if (status != ArCoreApk.InstallStatus.INSTALLED) {
-                        call.reject("Install Google Play Services for AR, then return and try again.");
+                        call.reject("Finish installing Google Play Services for AR, then come back and tap the AR button again.");
                         return;
                     }
                     Intent intent = new Intent(getContext(), RoomMeasureActivity.class);
@@ -69,7 +69,8 @@ public class RoomMeasurePlugin extends Plugin {
     private void measurementResult(PluginCall call, ActivityResult result) {
         if (call == null) return;
         if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
-            call.reject("Room measurement was cancelled.");
+            String error = result.getData() == null ? null : result.getData().getStringExtra("error");
+            call.reject(error != null ? error : "Room measurement was cancelled.");
             return;
         }
         String points = result.getData().getStringExtra("points");

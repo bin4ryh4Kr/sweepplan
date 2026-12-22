@@ -15,7 +15,6 @@
 .surveyIntro {
   margin-bottom: 20px;
 }
-.surveyConfig,
 .surveyCapture,
 .surveyReview,
 .surveyRooms {
@@ -25,7 +24,6 @@
   margin: 17px 0;
   background: var(--surface, #fff);
 }
-.surveyConfig label,
 .surveyReview label {
   display: flex;
   flex-direction: column;
@@ -60,19 +58,6 @@
 }
 .photoSurvey button:disabled {
   opacity: 0.45;
-}
-.surveyConfig small {
-  display: block;
-  line-height: 1.4;
-  color: var(--muted, #7e8f9d);
-}
-.surveyCapture img {
-  display: block;
-  width: 100%;
-  max-height: 280px;
-  object-fit: cover;
-  border-radius: 8px;
-  margin: 12px 0;
 }
 .surveyCapture textarea {
   margin: 12px 0;
