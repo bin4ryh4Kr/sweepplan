@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { analyzeRoomPhotos, newSurveyRoom } from "./vision";
 import { aiProviders, useAiConsent } from "./onlineAi";
 import { PhotoPicker } from "./photos";
@@ -22,6 +22,9 @@ export function PhotoSurvey({
   const [filled, setFilled] = useState(false);
   const [draft, setDraft] = useState<SurveyRoom>(newSurveyRoom);
   const [consent, consentNote] = useAiConsent();
+  // The AR button sits below the message, so bring the message into view.
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: "center" }); }, [error]);
   const update = (patch: Partial<SurveyRoom>) =>
     setDraft((d) => ({ ...d, ...patch }));
   const add = () => {
@@ -86,7 +89,7 @@ export function PhotoSurvey({
         </button>
       </div>
       {error && (
-        <p className="surveyError" role="alert">
+        <p ref={errorRef} className="surveyError" role="alert">
           {error}
         </p>
       )}

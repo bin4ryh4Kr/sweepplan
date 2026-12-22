@@ -83,14 +83,16 @@ function App() {
     | "settings"
   >("sites");
   const [moreOpen, setMoreOpen] = useState(false);
-  const [bid, setBid] = useState<ComBid>({
-    ...DEFAULT_COM,
-    visits: 5,
-    crew: 1,
+  const [bid, setBid] = useState<ComBid>(() => {
+    const fresh = { ...DEFAULT_COM, visits: 5, crew: 1 };
+    try { return { ...fresh, ...JSON.parse(localStorage.getItem("premisefield:in-progress:v1") || "{}") }; }
+    catch { return fresh; }
   });
   const [costs, setCosts] = useState<Costs>(loadCosts);
   const [records, setRecords] = useState(() => readRecords<ComBid>(siteKey));
   const [notice, setNotice] = useState("");
+  // Android can close the app while the camera is open, so keep the estimate in progress on the phone.
+  useEffect(() => { try { localStorage.setItem("premisefield:in-progress:v1", JSON.stringify(bid)); } catch { /* storage full: the Save button reports it */ } }, [bid]);
   useEffect(() => {
     const pricing = () => setCosts(loadCosts());
     const recordsChanged = () => setRecords(readRecords<ComBid>(siteKey));
@@ -212,6 +214,7 @@ function App() {
                   + New site
                 </button>
               </div>
+              {(!!bid.survey?.length || !!bid.client.trim() || bid.sqft > 0) && <p><button className="outline" onClick={() => setTab("survey")}>Continue {bid.client.trim() || "the site in progress"}</button></p>}
               <div className="metrics">
                 <div>
                   <small>ACTIVE MODELS</small>

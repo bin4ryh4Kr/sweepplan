@@ -19,6 +19,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.ar.core.Anchor
 import com.google.ar.core.Config
 import com.google.ar.core.Frame
@@ -85,7 +87,7 @@ class RoomMeasureActivity : AppCompatActivity() {
             setBackgroundColor(0xB3000000.toInt())
             setPadding(14.dp(), 10.dp(), 14.dp(), 10.dp())
         }
-        root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP).apply { topMargin = 36.dp() })
+        root.addView(status, FrameLayout.LayoutParams(-1, -2, Gravity.TOP))
 
         val controls = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -106,6 +108,13 @@ class RoomMeasureActivity : AppCompatActivity() {
         buttons.addView(finish, LinearLayout.LayoutParams(0, -2, 1f))
         controls.addView(buttons)
         root.addView(controls, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
+        // The screen draws under the status and navigation bars, so keep the text and buttons clear of them.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            status.setPadding(14.dp(), bars.top + 10.dp(), 14.dp(), 10.dp())
+            controls.setPadding(12.dp(), 10.dp(), 12.dp(), bars.bottom + 10.dp())
+            insets
+        }
         setContentView(root)
 
         arView.sessionConfiguration = { session, config ->
