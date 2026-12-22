@@ -17,3 +17,9 @@ describe('reviewed room surveys', () => {
     expect(applyCommercialSurvey(DEFAULT_COM, [room], true).rooms).toEqual([{ name: 'New room', sqft: 120, floor: '' }]);
   });
 });
+
+it('gives a scanned commercial site its area, so the cost model can price it', () => {
+  const room = { ...newSurveyRoom(), name: 'Lobby', lengthFt: 20, widthFt: 15 };
+  const site = applyCommercialSurvey(DEFAULT_COM, [room, { ...room, id: 'b', lengthFt: 12, widthFt: 10 }], true);
+  expect(site.sqft).toBe(420);
+});

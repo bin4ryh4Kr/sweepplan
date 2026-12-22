@@ -25,13 +25,12 @@ export function AiModelCard() {
     finally { setProgress(null); }
   };
   return <section className="aiModelCard">
-    <h2>On-phone AI</h2>
-    <p>Read room photos and receipts, suggest home details, and draft estimate wording on this phone. Suggestions need your review; prices still come from your rates.</p>
-    {!Capacitor.isNativePlatform() ? <p>Open the installed Android app to set up the model.</p>
-      : checking ? <p>Checking the model…</p>
-      : ready ? <p role="status">AI model ready on this phone.</p>
-      : <><p>The private model download is about 2.8 GB per app. Use Wi-Fi and keep roughly 4 GB free for each app.</p>
-          <button type="button" disabled={progress !== null} onClick={() => void install()}>{progress === null ? 'Download AI model' : `Downloading ${Math.round(progress * 100)}%`}</button></>}
+    <h2>AI</h2>
+    <p>AI is ready to use, with nothing to download. It reads room photos and receipts, suggests home details and drafts estimate wording. It needs an internet connection and has a daily free limit shared by everyone using the app. Your rates set the prices, not the AI.</p>
+    <p>Photos and notes you send to the AI are not stored or used to train AI. The rest of your records stay on this phone.</p>
+    {Capacitor.isNativePlatform() && !checking && (ready ? <p role="status">The offline AI is also on this phone. It takes over when there is no signal.</p>
+      : <details><summary>Work without signal? Add offline AI (optional)</summary><p>This is a 2.8 GB download. Use Wi-Fi and keep about 4 GB free.</p>
+          <button type="button" disabled={progress !== null} onClick={() => void install()}>{progress === null ? 'Download offline AI' : `Downloading ${Math.round(progress * 100)}%`}</button></details>)}
     {error && <p role="alert">{error}</p>}
   </section>;
 }

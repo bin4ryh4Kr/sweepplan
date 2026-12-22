@@ -11,6 +11,7 @@ export * from './aiRouter';
 export * from './aiTasks';
 export * from './HomeAiAssist';
 export * from './AiModelCard';
+export * from './onlineAi';
 export * from './PhotoSurvey';
 export * from './DocumentDesk';
 export * from './ar';

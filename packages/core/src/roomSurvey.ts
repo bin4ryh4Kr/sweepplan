@@ -55,6 +55,7 @@ export function applyResidentialSurvey(b: ResBid, rooms: SurveyRoom[], complete:
 export function applyCommercialSurvey(b: ComBid, rooms: SurveyRoom[], complete: boolean): Partial<ComBid> {
   const o: Partial<ComBid> = { survey: rooms, surveyComplete: complete };
   if (complete && surveyArea(rooms)) {
+    o.sqft = surveyArea(rooms);
     o.rooms = rooms.map(r => ({ name: r.name || ROOM_KINDS.find(k => k.id === r.kind)?.label || 'Room', sqft: roomArea(r), floor: r.floor }));
   }
   if (complete && rooms.length) {

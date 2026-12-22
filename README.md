@@ -24,11 +24,13 @@ Cleaning homes instead? See its sister app, [Roomleaf](https://github.com/bin4ry
 - **Scope of work drafts:** turn walkthrough notes into a scope sorted by area, with your exclusions carried over. Anything missing from the draft is listed for you to review.
 - **Pipeline and schedule:** track leads, plan the week, check crew capacity and catch double bookings.
 - **Timesheets, expenses and mileage:** log them by hand and share a report.
-- **Photo room survey (optional):** take photos of a space and the app suggests details for you to review. Suggestions never set the area or the price.
-- **AI on your phone (optional):** download a model once (about 2.8 GB) and it runs on the phone itself: no account, no fee per use. It needs a recent phone with plenty of memory.
-- **Floor measuring with AR (optional, being tested):** tap four corners on phones that support Google Play Services for AR. Check it against a tape measure; typing dimensions always works.
+- **Room scan (optional):** take up to four photos of a room and the AI suggests the room type, floor, condition and cleaning tasks for you to review. It never sets the area or the price.
+- **Online AI (optional):** free, with nothing to download and no account. It reads room photos and receipts and drafts scope wording. There is a daily limit shared by everyone using the apps. If you work without signal, you can add an offline AI in Settings (about 2.8 GB, recent phones only).
+- **Floor measuring with AR (optional, being tested):** mark four corners on phones that support Google Play Services for AR and see each wall length as you go. Check it against a tape measure; typing dimensions always works.
 
-No account, no ads, no tracking. Your sites, prices and documents stay on your phone, so use the backup in Settings. The small line at the bottom of each PDF says the app came from us. The app only goes online when you download the AI model (from Hugging Face) or if you connect your own photo-reading service in Settings.
+No account, no ads, no tracking. Your sites, prices and documents stay on your phone, so use the backup in Settings. The small line at the bottom of each PDF says the app came from us.
+
+The app goes online only when you ask for it. When you tap an AI button, the photos or notes you chose go to our AI service on Cloudflare, which answers and does not store them or use them to train AI. The app tells you this before the first time. To enforce the daily limit, the service keeps a scrambled code made from your network address, and the next day's use clears it. Keep people, patient information and paperwork out of your photos. The optional offline AI downloads from Hugging Face.
 
 Nothing in this app is legal, tax or pricing advice. Check your terms and prices for your own business and state.
 

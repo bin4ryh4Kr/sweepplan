@@ -17,7 +17,7 @@ import {
 import { blankContract, contractFromEstimate, renewContract, signContract, type Contract } from './contracts';
 import { readEntities, upsertEntity } from "./storage";
 import { suggestScope, scopeNotes } from './aiTasks';
-import { deviceProvider } from './vision';
+import { aiProviders, useAiConsent } from './onlineAi';
 import { readCompanyProfile } from './CompanyProfile';
 import "./documentDesk.css";
 
@@ -63,6 +63,7 @@ export function DocumentDesk({
   const [aiCheck, setAiCheck] = useState<{ missing: string[]; added: string[] }>({ missing: [], added: [] });
   const [aiDocumentId, setAiDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
+  const [consent, consentNote] = useAiConsent();
   useEffect(() => { setAiNotes(''); setAiScope(''); setAiDocumentId(''); }, [estimate?.id]);
   const number = (value: string) => Math.max(0, Number(value) || 0);
   const updateEstimateItem = (index: number, patch: Partial<Item>) =>
@@ -240,15 +241,15 @@ export function DocumentDesk({
           <label>Scope of work<textarea value={estimate.scope || ""} onChange={e => setEstimate({ ...estimate, scope: e.target.value })} /></label>
           <div className="documentAi">
             <label>Notes for AI scope draft<textarea value={aiNotes} onChange={e => setAiNotes(e.target.value)} placeholder="Describe the work you saw" /></label>
-            <button disabled={(!aiNotes.trim() && !estimate.scope?.trim() && !estimate.items.some(item => item.desc.trim())) || aiBusy} onClick={async () => {
+            {consentNote}<button disabled={!consent || (!aiNotes.trim() && !estimate.scope?.trim() && !estimate.items.some(item => item.desc.trim())) || aiBusy} onClick={async () => {
               setAiBusy(true); setAiScope(''); setAiDocumentId(estimate.id);
               try {
-                const draft = await suggestScope([deviceProvider()], estimate.kind === 'residential' ? 'Residential cleaning' : 'Commercial cleaning', scopeNotes(estimate, aiNotes));
+                const draft = await suggestScope(await aiProviders(), estimate.kind === 'residential' ? 'Residential cleaning' : 'Commercial cleaning', scopeNotes(estimate, aiNotes));
                 setAiScope(draft.text); setAiCheck(draft);
               }
               catch (cause) { setNotice(cause instanceof Error ? cause.message : 'AI scope failed.'); }
               finally { setAiBusy(false); }
-            }}>{aiBusy ? 'Writing…' : 'Draft with on-phone AI'}</button>
+            }}>{aiBusy ? 'Writing…' : 'Draft with AI'}</button>
             {aiScope && aiDocumentId === estimate.id && <div>
               {aiCheck.missing.length > 0 && <div className="documentAiCheck" role="alert"><b>In your notes, but not in this draft:</b><ul>{aiCheck.missing.map(line => <li key={line}>{line}</li>)}</ul><button onClick={() => { setAiScope(`${aiScope.trim()}\n\nAlso from your notes:\n${aiCheck.missing.map(line => `- ${line}`).join('\n')}`); setAiCheck({ ...aiCheck, missing: [] }); }}>Add these to the draft</button></div>}
               {aiCheck.added.length > 0 && <div className="documentAiCheck" role="alert"><b>Not in your notes. Check or remove:</b><ul>{aiCheck.added.map(line => <li key={line}>{line}</li>)}</ul></div>}

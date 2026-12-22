@@ -50,3 +50,18 @@ it('passes existing service context and rejects excessive notes instead of dropp
   await expect(suggestScope([{ id: 'test', supportsImages: false, ask: async () => { called = true; return {}; } }], 'Cleaning', 'x'.repeat(6001))).rejects.toThrow(/6,000/);
   expect(called).toBe(false);
 });
+
+it('reads each walkthrough photo as its own room and keeps the counts written in the notes', async () => {
+  const kinds = ['bedroom', 'bedroom', 'full-bath'];
+  const tasks: string[] = [];
+  const guess = await suggestHome([{ id: 'test', supportsImages: true, ask: async request => {
+    tasks.push(request.task);
+    if (request.task === 'home') return { beds: 3, full: 0, half: 0, cond: 0, addOns: ['oven'], notes: 'Clean the oven.' };
+    expect(request.images).toHaveLength(1);
+    const kind = kinds.shift()!;
+    return { name: kind, kind, floor: 'tile', condition: kind === 'full-bath' ? 50 : 0, observations: ['Floor looks clean; mop.'] };
+  } }], '3 bedrooms, clean the oven', ['a', 'b', 'c']);
+  expect(tasks).toEqual(['home', 'room', 'room', 'room']);
+  expect(guess).toMatchObject({ beds: 3, full: 1, half: 0, cond: 50, addOns: ['oven'] });
+  expect(guess.notes.split('\n')).toHaveLength(4);
+});

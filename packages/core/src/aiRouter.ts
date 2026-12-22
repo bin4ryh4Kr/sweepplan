@@ -1,7 +1,11 @@
+import type { AiInput } from './aiRequests';
+
 /** Shared task router for both apps. Providers are supplied at runtime; no key is bundled. */
 export type AiTask = 'room' | 'home' | 'receipt' | 'scope';
 export type AiRequest = {
   task: AiTask;
+  /** The raw job, for the online service, which builds its own prompt. */
+  input?: AiInput;
   system: string;
   prompt: string;
   images?: string[];
