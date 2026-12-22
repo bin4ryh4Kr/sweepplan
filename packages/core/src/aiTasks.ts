@@ -2,6 +2,7 @@ import { routeAi, type AiProvider } from './aiRouter';
 import { ADD_ONS } from './rates';
 import { EXPENSE_CATEGORIES } from './operations';
 import type { ResBid } from './calc';
+import { checkDraft, dropInvented, mergeAreas, readAreas, readNotes, renderScope, sortNotes, type ScopeArea, type ScopeDraft } from './scopeDraft';
 
 const object = (properties: Record<string, unknown>) => ({ type: 'object', properties, required: Object.keys(properties), additionalProperties: false });
 const count = (value: unknown) => { const n = Math.floor(Number(value)); return Number.isFinite(n) && n > 0 ? Math.min(n, 100) : 0; };
@@ -67,19 +68,25 @@ export async function readReceipt(providers: AiProvider[], image: string): Promi
   };
 }
 
-export async function suggestScope(providers: AiProvider[], service: string, notes: string): Promise<string> {
-  if (!notes.trim()) throw new Error('Describe the work first.');
+/** The AI sorts loose notes into areas. Exclusions, frequency and the completeness check come from the notes, not the AI. */
+export async function suggestScope(providers: AiProvider[], service: string, notes: string): Promise<ScopeDraft> {
   if (notes.length > 6000) throw new Error('Shorten the combined scope notes to 6,000 characters so the AI can read every instruction.');
+  const read = readNotes(notes);
+  const sorted = sortNotes(read.work);
+  if (!sorted.areas.length && !sorted.loose.length) throw new Error('Describe the work first.');
+  const finish = (areas: ScopeArea[]): ScopeDraft => ({ text: renderScope(read, areas), ...checkDraft(read, areas) });
+  if (!sorted.loose.length) return finish(sorted.areas);
+  const text = (maxLength: number) => ({ type: 'string', maxLength });
   const result = await routeAi({
     task: 'scope',
-    system: 'Write a detailed, client-ready cleaning scope organized by area with clear task bullets. Preserve all supplied details, frequency, exclusions and access instructions. Include only work mentioned by the user. Do not add prices, guarantees, legal terms or unrequested services.',
-    prompt: `Service: ${service.slice(0, 100) || 'Cleaning'}\nNotes: ${notes}\nUse 150–300 words when the notes support that detail. For sparse notes use fewer words; never pad with invented work. Describe the supplied tasks clearly and specifically.`,
-    schema: object({ description: { type: 'string', maxLength: 4000 } }),
+    system: "You organize a cleaner's notes into a cleaning scope. Go through the notes from start to end. For every area, list every task the notes give for it. Keep limits such as \"outside only\" with their task. Never add an area, task, method, product or price that is not in the notes.",
+    // The model only sees the shape if it is shown one; the grammar alone lets it finish early.
+    prompt: `Service: ${service.slice(0, 100) || 'Cleaning'}\nNotes:\n${sorted.loose.join('\n')}\n\nAnswer with JSON like this: {"areas":[{"area":"Area name","tasks":["First task","Second task"]},{"area":"Next area","tasks":["Task"]}]}\nInclude every area in the notes.`,
+    schema: object({ areas: { type: 'array', minItems: 1, maxItems: 20, items: object({ area: text(60), tasks: { type: 'array', minItems: 1, maxItems: 15, items: text(200) } }) } }),
   }, providers);
-  const description = typeof result.description === 'string' ? result.description.trim() : '';
-  if (description.length > 4000) throw new Error('The draft is too long. Ask for a shorter scope and try again.');
-  if (!description) throw new Error('The AI returned an empty description.');
-  return description;
+  const areas = dropInvented(read, readAreas(result.areas));
+  if (!areas.length && !sorted.areas.length) throw new Error('The AI did not return usable work. Try again, or write the scope yourself.');
+  return finish(mergeAreas([...sorted.areas, ...areas]));
 }
 
 /** Pass reviewed work context without exposing client contact data or allowing AI to price it. */
